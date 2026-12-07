@@ -1,0 +1,44 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="160" height="160" name="GpsPulse" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg"><SolidColor colorValue="00080D19" name="Transparent"/></Fill>
+
+        <Shape x="80" y="80" scaleX="0.5" scaleY="0.5" opacity="0.8" name="RadarWave" id="0:20">
+            <Ellipse width="130" height="130" name="Wave"/>
+            <Fill name="WaveF"><SolidColor colorValue="3306B6D4" name="WC"/></Fill>
+            <Stroke thickness="2" name="WaveS"><SolidColor colorValue="FF06B6D4" name="WSC"/></Stroke>
+        </Shape>
+        <Shape x="80" y="80" name="CorePin" id="0:21">
+            <Ellipse width="32" height="32" name="Pin"/>
+            <Fill name="PinF"><SolidColor colorValue="FF10B981" name="PinC"/></Fill>
+            <Stroke thickness="4" name="PinS"><SolidColor colorValue="FFF8FAFC" name="PinSC"/></Stroke>
+        </Shape>
+
+        <StateMachine name="GpsPulseSM" id="0:7">
+            <StateMachineBool name="isLive" value="true" id="0:30"/>
+            <StateMachineLayer name="Layer1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="75" name="RadarExpand" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.3" frame="0"/>
+                    <KeyFrameDouble value="1.15" frame="75"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.3" frame="0"/>
+                    <KeyFrameDouble value="1.15" frame="75"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0.9" frame="0"/>
+                    <KeyFrameDouble value="0.0" frame="75"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

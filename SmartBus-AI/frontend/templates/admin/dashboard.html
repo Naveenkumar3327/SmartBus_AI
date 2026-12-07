@@ -1,0 +1,250 @@
+{% set page_title = 'Admin Fleet Command Center' %}
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+
+{% if open_alerts %}
+<div class="alert-banner danger" style="margin-bottom:1.25rem;">
+  <div>
+    <strong>&#9888; {{ open_alerts|length }} Open Emergency / Incident Alert(s):</strong>
+    {{ open_alerts[0].message }}
+  </div>
+  <a href="{{ url_for('admin.notifications_page') }}" class="btn btn-danger btn-sm">Respond Now</a>
+</div>
+{% endif %}
+
+<!-- Fleet Availability & GPS Telemetry Strip -->
+<div class="card gradient-border-card" style="margin-bottom:1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div style="display:flex; align-items:center; gap:0.85rem; flex-wrap:wrap;">
+    <span class="badge badge-success"><span class="pulse-dot"></span> {{ gps_summary.live }} Live GPS</span>
+    <span class="badge badge-info"><span class="pulse-dot"></span> {{ gps_summary.simulated }} Simulated Demo</span>
+    <span class="badge badge-warning">{{ gps_summary.stale }} Stale Signal</span>
+    <span class="badge badge-neutral">{{ gps_summary.offline }} Standby / Offline</span>
+  </div>
+  <div style="display:flex; gap:0.55rem; flex-wrap:wrap; font-size:0.82rem;">
+    <span class="badge badge-info">Fleet Availability: {{ stats.active_buses }} Active &bull; {{ stats.idle_buses }} Idle &bull; {{ stats.maintenance_buses }} Maintenance</span>
+    <a href="{{ url_for('admin.live_tracking') }}" class="btn btn-primary btn-sm">Live Map Console &rarr;</a>
+  </div>
+</div>
+
+<!-- 8 Database-Computed KPI Cards -->
+<div class="kpi-grid stagger-grid">
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Total Buses</span>
+      <div class="stat-icon" style="background:var(--info-soft); color:var(--cyan-400);">&#128652;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.total_buses }}">{{ stats.total_buses }}</div>
+    <div class="text-xs text-muted">{{ stats.active_buses }} active across {{ stats.total_routes }} routes</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Total Drivers</span>
+      <div class="stat-icon" style="background:var(--info-soft); color:var(--electric-400);">&#128100;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.total_drivers }}">{{ stats.total_drivers }}</div>
+    <div class="text-xs text-muted">Assigned &amp; licensed operators</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Total Students</span>
+      <div class="stat-icon" style="background:var(--success-soft); color:var(--success-500);">&#127891;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.total_students }}">{{ stats.total_students }}</div>
+    <div class="text-xs text-muted">{{ stats.total_parents }} linked parent accounts</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Students Travelling</span>
+      <div class="stat-icon" style="background:var(--success-soft); color:var(--success-500);">&#10003;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.students_travelling }}">{{ stats.students_travelling }}</div>
+    <div class="text-xs text-muted">Currently onboard active buses</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Active Trips</span>
+      <div class="stat-icon" style="background:var(--info-soft); color:var(--cyan-400);">&#8644;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.active_trips }}">{{ stats.active_trips }}</div>
+    <div class="text-xs text-muted">Today's trips: {{ stats.today_trips }}</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Completed Trips</span>
+      <div class="stat-icon" style="background:var(--success-soft); color:var(--success-500);">&#10004;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.completed_trips }}">{{ stats.completed_trips }}</div>
+    <div class="text-xs text-muted">Verified completions logged</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Delayed Buses</span>
+      <div class="stat-icon" style="background:var(--warning-soft); color:var(--warning-500);">&#9201;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.delayed_buses }}">{{ stats.delayed_buses }}</div>
+    <div class="text-xs text-muted">Running &gt; 5 min behind</div>
+  </div>
+
+  <div class="card card-hover tilt-card stat-card">
+    <div class="stat-card-top">
+      <span class="stat-label">Emergency Alerts</span>
+      <div class="stat-icon" style="background:var(--danger-soft); color:var(--danger-500);">&#9888;</div>
+    </div>
+    <div class="stat-value stat-counter" data-target="{{ stats.emergency_alerts }}">{{ stats.emergency_alerts }}</div>
+    <div class="text-xs text-muted">Open SOS / incident reports</div>
+  </div>
+</div>
+
+<!-- Live Preview Map + Weekly Transportation Chart -->
+<div class="bento-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="pulse-dot" style="color:var(--success-500);"></span> Live Fleet Tracking Preview</div>
+      <a href="{{ url_for('admin.live_tracking') }}" class="btn btn-primary btn-sm">Full Console &rarr;</a>
+    </div>
+    <div class="map-shell" style="min-height:330px;">
+      <div id="overviewMap" class="map-canvas" style="min-height:330px;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Weekly Transportation Analytics</div>
+      <span class="badge badge-info">Last 7 Days</span>
+    </div>
+    <div style="height:310px; position:relative;">
+      <canvas id="weeklyTripsChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Bus Occupancy Chart + Route Overview -->
+<div class="bento-grid-equal">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Bus Utilization &amp; Seat Occupancy</div>
+      <a href="{{ url_for('admin.attendance_page') }}" class="btn btn-ghost btn-sm">Attendance Logs &rarr;</a>
+    </div>
+    <div style="height:280px; position:relative;">
+      <canvas id="busOccupancyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Route Performance Overview</div>
+      <a href="{{ url_for('admin.ai_insights_page') }}" class="btn btn-ghost btn-sm">AI Insights &rarr;</a>
+    </div>
+    <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Route</th><th>Scheduled</th><th>Avg Actual</th><th>Delay Rate</th></tr>
+        </thead>
+        <tbody>
+          {% for rp in route_perf %}
+          <tr>
+            <td><strong>{{ rp.name }}</strong><div class="text-xs mono text-muted">{{ rp.route_code }}</div></td>
+            <td>{{ rp.scheduled }} min</td>
+            <td>{{ rp.avg_duration }} min</td>
+            <td>
+              <span class="badge {{ 'badge-warning' if rp.delay_rate > 25 else 'badge-success' }}">{{ rp.delay_rate }}%</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Fleet Activity & Occupancy + Recent Notifications + Recent Trips -->
+<div class="bento-grid-equal">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Live Bus Activity &amp; Occupancy</div>
+      <a href="{{ url_for('admin.buses_page') }}" class="btn btn-ghost btn-sm">Manage Fleet &rarr;</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Bus</th><th>Driver</th><th>Occupancy</th><th>GPS Status</th><th>ETA</th></tr>
+        </thead>
+        <tbody>
+          {% for snap in bus_snapshots %}
+          <tr>
+            <td><strong>{{ snap.bus_number }}</strong><div class="text-xs text-muted">{{ snap.route_name }}</div></td>
+            <td class="text-xs">{{ snap.driver_name }}</td>
+            <td style="min-width:110px;">
+              <div class="text-xs mono">{{ snap.boarded_count }}/{{ snap.capacity }} ({{ snap.occupancy_pct }}%)</div>
+              <div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:{{ snap.occupancy_pct }}%;"></div></div>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-success' if snap.gps_status == 'live' else ('badge-info' if snap.gps_status == 'simulated' else ('badge-warning' if snap.gps_status == 'stale' else 'badge-neutral')) }}">
+                {{ snap.gps_status|upper }}
+              </span>
+            </td>
+            <td class="mono text-xs">{{ snap.eta_prediction.predicted_eta_minutes ~ ' min' if snap.eta_prediction else '--' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Activities &amp; Alerts</div>
+      <a href="{{ url_for('admin.notifications_page') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div style="display:grid; gap:0.65rem; margin-bottom:1rem;">
+      {% for n in recent_notifications %}
+      <div style="padding:0.7rem; border-radius:var(--radius-md); border:1px solid var(--border-subtle); display:flex; justify-content:space-between; gap:0.75rem;">
+        <div>
+          <strong class="text-sm">{{ n.title }}</strong>
+          <div class="text-xs text-secondary">{{ n.message }}</div>
+        </div>
+        <span class="badge badge-{{ n.severity }}">{{ n.severity|upper }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card-title" style="margin-bottom:0.5rem;">Recent Trips</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Trip Code</th><th>Bus</th><th>Status</th><th>Dist</th></tr></thead>
+        <tbody>
+          {% for t in recent_trips[:5] %}
+          <tr>
+            <td class="mono text-xs">{{ t.trip_code }}</td>
+            <td>{{ t.bus.bus_number if t.bus else '-' }}</td>
+            <td><span class="badge {{ 'badge-success' if t.status == 'completed' else ('badge-info' if t.status == 'active' else 'badge-warning') }}">{{ t.status|upper }}</span></td>
+            <td class="mono text-xs">{{ '%.1f'|format(t.distance_covered_km or 0) }} km</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const snapshots = {{ bus_snapshots|tojson }};
+    const weeklyData = {{ weekly_chart|tojson }};
+    const occData = {{ occupancy_chart|tojson }};
+    const overviewMap = new window.SmartBusMap("overviewMap");
+    overviewMap.updateBuses(snapshots);
+    window.renderWeeklyTripsChart("weeklyTripsChart", weeklyData);
+    window.renderBusOccupancyChart("busOccupancyChart", occData);
+  });
+</script>
+{% endblock %}

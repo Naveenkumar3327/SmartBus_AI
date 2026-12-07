@@ -1,0 +1,4 @@
+name: bus_route_drive
+logs:
+  file: build/rive.log
+  problems: build/problems.log

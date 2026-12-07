@@ -1,0 +1,205 @@
+{% set page_title = 'Route & Geofence Management' %}
+{% extends "base.html" %}
+{% block title %}Route Management{% endblock %}
+{% block content %}
+
+<div class="bento-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Configured Routes</div>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openRouteModal()">+ Create Route</button>
+    </div>
+    <div id="routesList" style="display:grid; gap:0.85rem;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Route Corridor &amp; Geofence Map</div>
+      <span id="routeMapBadge" class="badge badge-info">All Routes</span>
+    </div>
+    <div class="map-shell" style="min-height:420px;">
+      <div id="routesPreviewMap" class="map-canvas" style="min-height:420px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Route Modal -->
+<div id="routeModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Create Route</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('routeModal')">&times;</button>
+    </div>
+    <form id="routeForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Route Code *</label>
+          <input id="rtCode" class="form-control" required placeholder="RT-WEST" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Route Name *</label>
+          <input id="rtName" class="form-control" required placeholder="Westside Express" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Origin *</label>
+          <input id="rtOrigin" class="form-control" required placeholder="Westgate Hub" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Destination *</label>
+          <input id="rtDest" class="form-control" required placeholder="Main Campus Gate A" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Estimated Duration (min)</label>
+        <input id="rtDur" type="number" min="5" class="form-control" value="35" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('routeModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Route</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Stop Modal -->
+<div id="stopModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="stopModalTitle">Add Route Stop</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('stopModal')">&times;</button>
+    </div>
+    <form id="stopForm">
+      <input type="hidden" id="stopRouteId" />
+      <div class="form-group">
+        <label class="form-label">Stop Name *</label>
+        <input id="stopName" class="form-control" required placeholder="Central Park Stop" />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Latitude *</label>
+          <input id="stopLat" type="number" step="any" class="form-control" required value="12.9750" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Longitude *</label>
+          <input id="stopLng" type="number" step="any" class="form-control" required value="77.6010" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Geofence Radius (m)</label>
+          <input id="stopRadius" type="number" class="form-control" value="160" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stop Type</label>
+          <select id="stopType" class="form-select">
+            <option value="both">Pickup &amp; Drop-off</option>
+            <option value="pickup">Pickup Only</option>
+            <option value="dropoff">Drop-off Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('stopModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Stop</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let routeMap;
+  async function loadRoutes() {
+    const res = await window.apiFetch("/admin/api/routes");
+    const routes = res.items || [];
+    routeMap.setRoutes(routes);
+    const list = document.getElementById("routesList");
+    list.innerHTML = routes.length
+      ? routes.map(r => `
+        <div class="card" style="padding:1rem; background:var(--bg-surface-muted);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+            <div>
+              <strong>${window.escapeHtml(r.name)}</strong> <span class="badge badge-info mono">${window.escapeHtml(r.route_code)}</span>
+              <div class="text-xs text-muted">${window.escapeHtml(r.origin_name)} &rarr; ${window.escapeHtml(r.destination_name)}</div>
+              <div class="text-xs mono" style="margin-top:4px;">Distance: ${r.total_distance_km} km &bull; Est: ${r.estimated_duration_min} min &bull; ${r.stop_count} stops</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick="openStopModal(${r.id}, '${window.escapeHtml(r.name)}')">+ Stop</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRoute(${r.id})">Delete</button>
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:0.65rem;">
+            ${(r.stops || []).map(s => `<span class="badge badge-neutral">${s.stop_order}. ${window.escapeHtml(s.stop_name)}</span>`).join("")}
+          </div>
+        </div>
+      `).join("")
+      : `<div class="empty-state">No routes created yet.</div>`;
+  }
+
+  window.openRouteModal = () => window.openModal("routeModal");
+  window.openStopModal = (id, name) => {
+    document.getElementById("stopRouteId").value = id;
+    document.getElementById("stopModalTitle").textContent = `Add Stop to ${name}`;
+    window.openModal("stopModal");
+  };
+
+  window.deleteRoute = async (id) => {
+    if (!confirm("Delete this route and its stops?")) return;
+    await window.apiFetch(`/admin/api/routes/${id}`, { method: "DELETE" });
+    window.showToast("Deleted", "Route removed.", "info");
+    loadRoutes();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    routeMap = new window.SmartBusMap("routesPreviewMap");
+    loadRoutes();
+
+    document.getElementById("routeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await window.apiFetch("/admin/api/routes", {
+          method: "POST",
+          body: JSON.stringify({
+            route_code: document.getElementById("rtCode").value.trim(),
+            name: document.getElementById("rtName").value.trim(),
+            origin_name: document.getElementById("rtOrigin").value.trim(),
+            destination_name: document.getElementById("rtDest").value.trim(),
+            estimated_duration_min: parseInt(document.getElementById("rtDur").value || "35", 10),
+          }),
+        });
+        window.closeModal("routeModal");
+        window.showToast("Created", "Route added successfully.", "success");
+        loadRoutes();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+
+    document.getElementById("stopForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rid = document.getElementById("stopRouteId").value;
+      try {
+        await window.apiFetch(`/admin/api/routes/${rid}/stops`, {
+          method: "POST",
+          body: JSON.stringify({
+            stop_name: document.getElementById("stopName").value.trim(),
+            latitude: parseFloat(document.getElementById("stopLat").value),
+            longitude: parseFloat(document.getElementById("stopLng").value),
+            geofence_radius_m: parseFloat(document.getElementById("stopRadius").value || "150"),
+            stop_type: document.getElementById("stopType").value,
+          }),
+        });
+        window.closeModal("stopModal");
+        window.showToast("Stop Added", "Route distance recalculated automatically.", "success");
+        loadRoutes();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

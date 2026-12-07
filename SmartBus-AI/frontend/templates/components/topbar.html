@@ -1,0 +1,52 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button id="mobileMenuBtn" class="btn btn-secondary btn-icon mobile-menu-btn" type="button" aria-label="Open menu">&#9776;</button>
+    <button id="sidebarCollapseBtn" class="btn btn-ghost btn-icon desktop-collapse-btn" type="button" aria-label="Toggle sidebar">&#9776;</button>
+    <div>
+      <div style="font-weight:700; font-size:0.98rem;">{% block page_heading %}{{ page_title or 'SmartBus AI Portal' }}{% endblock %}</div>
+      <div class="text-xs text-muted">{{ current_user.role|title }} Workspace</div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleTheme()" title="Toggle Light / Dark Mode">
+      <span>&#9681;</span>
+      <span class="text-xs">Theme</span>
+    </button>
+
+    <div class="dropdown">
+      <button type="button" class="btn btn-secondary btn-icon" data-dropdown-toggle aria-label="Notifications" style="position:relative;">
+        &#128276;
+        <span id="notifBadge" class="badge badge-danger" style="position:absolute; top:-5px; right:-5px; padding:1px 5px; font-size:0.65rem; display:{{ 'inline-flex' if unread_notifications_count > 0 else 'none' }};">{{ unread_notifications_count }}</span>
+      </button>
+      <div class="dropdown-menu" style="width:320px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0.7rem; border-bottom:1px solid var(--border-subtle);">
+          <strong class="text-sm">Notifications</strong>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="markAllNotificationsRead()">Mark all read</button>
+        </div>
+        <div id="notifDropdownList" style="max-height:280px; overflow-y:auto; padding:0.25rem 0;"></div>
+        <div style="padding:0.4rem 0.7rem; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="requestBrowserNotificationPermission()">Enable Push</button>
+          {% if current_user.role == 'admin' %}
+          <a href="{{ url_for('admin.notifications_page') }}" class="text-xs" style="color:var(--electric-500); font-weight:600;">View All &rarr;</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="dropdown">
+      <button type="button" class="btn btn-secondary btn-sm" data-dropdown-toggle style="padding:0.35rem 0.65rem;">
+        <span class="avatar-pill" style="width:28px; height:28px; font-size:0.74rem; background:{{ current_user.avatar_color }};">{{ current_user.get_initials() }}</span>
+        <span class="text-sm" style="font-weight:600;">{{ current_user.full_name.split()[0] }}</span>
+      </button>
+      <div class="dropdown-menu">
+        <div style="padding:0.55rem 0.8rem; border-bottom:1px solid var(--border-subtle);">
+          <div style="font-weight:700; font-size:0.86rem;">{{ current_user.full_name }}</div>
+          <div class="text-xs text-muted">{{ current_user.email }}</div>
+        </div>
+        <a href="{{ url_for('auth.profile') }}" class="dropdown-item">Profile &amp; Password</a>
+        <a href="{{ url_for('auth.logout') }}" class="dropdown-item" style="color:var(--danger-500);">Sign Out</a>
+      </div>
+    </div>
+  </div>
+</header>

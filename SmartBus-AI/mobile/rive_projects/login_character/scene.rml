@@ -1,0 +1,76 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="280" height="220" name="LoginCharacter" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg"><SolidColor colorValue="00080D19" name="Transparent"/></Fill>
+
+        <!-- Navigator Bot Head -->
+        <Shape x="140" y="114" name="BotHead" id="0:20">
+            <Rectangle width="146" height="106" cornerRadiusTL="34" name="HeadRect"/>
+            <Fill name="HeadFill">
+                <LinearGradient startX="-73" startY="-53" endX="73" endY="53" name="HeadG">
+                    <GradientStop position="0" colorValue="FF1E3A8A" name="H1"/>
+                    <GradientStop position="1" colorValue="FF111B30" name="H2"/>
+                </LinearGradient>
+            </Fill>
+            <Stroke thickness="3" name="HeadStroke"><SolidColor colorValue="FF3B82F6" name="HS"/></Stroke>
+        </Shape>
+        <!-- Visor -->
+        <Shape x="140" y="110" name="Visor" id="0:21">
+            <Rectangle width="110" height="52" cornerRadiusTL="18" name="VisorR"/>
+            <Fill name="VisorF"><SolidColor colorValue="FF080D19" name="VC"/></Fill>
+        </Shape>
+        <!-- Eyes -->
+        <Shape x="114" y="110" scaleY="1" name="EyeLeft" id="0:22">
+            <Ellipse width="20" height="22" name="EL"/>
+            <Fill name="ELF"><SolidColor colorValue="FF06B6D4" name="ELC"/></Fill>
+        </Shape>
+        <Shape x="166" y="110" scaleY="1" name="EyeRight" id="0:23">
+            <Ellipse width="20" height="22" name="ER"/>
+            <Fill name="ERF"><SolidColor colorValue="FF06B6D4" name="ERC"/></Fill>
+        </Shape>
+        <!-- Antenna -->
+        <Shape x="140" y="48" name="Antenna" id="0:24">
+            <Ellipse width="16" height="16" name="Ant"/>
+            <Fill name="AntF"><SolidColor colorValue="FF10B981" name="AntC"/></Fill>
+        </Shape>
+
+        <StateMachine name="LoginCharacterSM" id="0:7">
+            <StateMachineBool name="isTypingPassword" value="false" id="0:30"/>
+            <StateMachineBool name="isSuccess" value="false" id="0:31"/>
+            <StateMachineLayer name="Layer1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="90" name="IdleBlink" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="114" frame="0"/>
+                    <KeyFrameDouble value="108" frame="45"/>
+                    <KeyFrameDouble value="114" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0"/>
+                    <KeyFrameDouble value="1" frame="38"/>
+                    <KeyFrameDouble value="0.1" frame="42"/>
+                    <KeyFrameDouble value="1" frame="46"/>
+                    <KeyFrameDouble value="1" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="1" frame="0"/>
+                    <KeyFrameDouble value="1" frame="38"/>
+                    <KeyFrameDouble value="0.1" frame="42"/>
+                    <KeyFrameDouble value="1" frame="46"/>
+                    <KeyFrameDouble value="1" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

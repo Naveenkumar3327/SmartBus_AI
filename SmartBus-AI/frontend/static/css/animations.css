@@ -1,0 +1,230 @@
+/* ==========================================================================
+   Advanced UI Animations & Micro-Interactions (GPU-accelerated + a11y safe)
+   ========================================================================== */
+
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes pageReveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(28px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes toastProgress {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+@keyframes floatOrb {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -22px, 0) scale(1.06); }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.9); opacity: 0.85; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+@keyframes borderSpin {
+  to { --border-angle: 360deg; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes loaderSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 1. Smooth Page Transitions */
+.page-transition {
+  animation: pageReveal 0.42s var(--ease-spring) both;
+}
+
+.stagger-grid > * {
+  animation: fadeSlideUp 0.45s var(--ease-spring) both;
+}
+.stagger-grid > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger-grid > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger-grid > *:nth-child(3) { animation-delay: 0.09s; }
+.stagger-grid > *:nth-child(4) { animation-delay: 0.12s; }
+.stagger-grid > *:nth-child(5) { animation-delay: 0.15s; }
+.stagger-grid > *:nth-child(6) { animation-delay: 0.18s; }
+.stagger-grid > *:nth-child(7) { animation-delay: 0.21s; }
+.stagger-grid > *:nth-child(8) { animation-delay: 0.24s; }
+
+/* 4. Subtle 3D Card Tilt */
+.tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* 5. Animated Gradient Borders */
+.gradient-border-card {
+  position: relative;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+.gradient-border-card::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--border-angle),
+    rgba(37, 99, 235, 0.15),
+    rgba(56, 189, 248, 0.75),
+    rgba(16, 185, 129, 0.55),
+    rgba(37, 99, 235, 0.15)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: borderSpin 6s linear infinite;
+}
+
+/* 6. Button Hover Sheen */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-primary:hover::after {
+  left: 130%;
+}
+
+/* 8. Floating Decorative Background Elements */
+.ambient-orbs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.28;
+  animation: floatOrb 12s ease-in-out infinite;
+}
+
+.ambient-orb.orb-1 {
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.55), transparent 70%);
+  top: -80px;
+  right: -60px;
+}
+
+.ambient-orb.orb-2 {
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.45), transparent 70%);
+  bottom: -60px;
+  left: -60px;
+  animation-delay: -5s;
+}
+
+/* 11. Skeleton Loading Screens */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-surface-muted) 25%, rgba(148, 163, 184, 0.18) 50%, var(--bg-surface-muted) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-line { height: 14px; margin-bottom: 10px; }
+.skeleton-card { height: 110px; border-radius: var(--radius-lg); }
+
+/* 14. Map Marker Beacon Pulse */
+.pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+/* 16. Custom Loading Screen */
+.app-preloader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-app);
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.app-preloader.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--border-subtle);
+  border-top-color: var(--electric-500);
+  animation: loaderSpin 0.8s linear infinite;
+}
+
+/* 17. Micro-interactions */
+.nav-item .nav-icon,
+.btn svg {
+  transition: transform 0.2s var(--ease-spring);
+}
+.nav-item:hover .nav-icon {
+  transform: translateX(2px);
+}
+.btn:hover svg {
+  transform: scale(1.08);
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tilt-card { transform: none !important; }
+}

@@ -1,0 +1,46 @@
+{% set page_title = 'System Settings' %}
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+
+<div class="bento-grid-equal">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Environment &amp; Integration Status</div>
+      <span class="badge badge-info">{{ config_info.db_dialect|upper }}</span>
+    </div>
+    <div style="display:grid; gap:0.85rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.65rem; border-bottom:1px solid var(--border-subtle);">
+        <span>Google Maps JavaScript API</span>
+        <span class="badge {{ 'badge-success' if config_info.has_maps_key else 'badge-warning' }}">
+          {{ 'Configured' if config_info.has_maps_key else 'Not Configured (Vector Map Active)' }}
+        </span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.65rem; border-bottom:1px solid var(--border-subtle);">
+        <span>GPS Stale Threshold</span>
+        <strong class="mono">{{ config_info.gps_stale_seconds }} sec</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.65rem; border-bottom:1px solid var(--border-subtle);">
+        <span>Route Deviation Threshold</span>
+        <strong class="mono">{{ config_info.deviation_meters }} m</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Default Stop Geofence Radius</span>
+        <strong class="mono">{{ config_info.geofence_meters }} m</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Appearance &amp; Account</div>
+    </div>
+    <p class="text-sm text-secondary" style="margin-bottom:1rem;">Switch between Light and Dark SaaS themes or manage your administrator credentials.</p>
+    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary" onclick="toggleTheme()">Toggle Light / Dark Theme</button>
+      <a href="{{ url_for('auth.profile') }}" class="btn btn-primary">Manage Profile &amp; Password</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

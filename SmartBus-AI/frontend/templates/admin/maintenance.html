@@ -1,0 +1,169 @@
+{% set page_title = 'Fleet Maintenance & Service Reminders' %}
+{% extends "base.html" %}
+{% block title %}Maintenance Management{% endblock %}
+{% block content %}
+
+<div class="kpi-grid">
+  <div class="card card-hover">
+    <div class="stat-label">Total Service Logs</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.total_records }}">{{ summary.total_records }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">In Service Bay</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.in_progress }}">{{ summary.in_progress }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">Upcoming Reminders</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.upcoming }}">{{ summary.upcoming }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">Total Maintenance Cost</div>
+    <div class="stat-value">${{ '%.0f'|format(summary.total_cost) }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Bus Service History &amp; Reminders</div>
+    <button type="button" class="btn btn-primary btn-sm" onclick="openModal('newMaintModal')">+ Schedule / Log Service</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Bus</th><th>Service Type</th><th>Service Date</th><th>Next Due Date</th><th>Vendor &amp; Cost</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for m in records %}
+        <tr>
+          <td><strong>{{ m.bus_number }}</strong></td>
+          <td><strong>{{ m.service_type }}</strong><div class="text-xs text-muted">{{ m.description }}</div></td>
+          <td class="mono text-xs">{{ m.service_date }}</td>
+          <td class="mono text-xs">{{ m.next_due_date or '-' }}</td>
+          <td class="text-xs">{{ m.vendor or '-' }} <div class="mono">${{ '%.2f'|format(m.cost or 0) }}</div></td>
+          <td><span class="badge {{ 'badge-success' if m.status == 'completed' else ('badge-warning' if m.status == 'in_progress' else 'badge-info') }}">{{ m.status|upper }}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              {% if m.status != 'completed' %}
+              <button class="btn btn-success btn-sm" onclick="markMaintComplete({{ m.id }})">Complete</button>
+              {% endif %}
+              <button class="btn btn-danger btn-sm" onclick="deleteMaint({{ m.id }})">Delete</button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No maintenance records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="newMaintModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Schedule or Log Bus Maintenance</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('newMaintModal')">&times;</button>
+    </div>
+    <form id="newMaintForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Bus *</label>
+          <select id="mBusId" class="form-select" required>
+            {% for b in buses %}
+            <option value="{{ b.id }}">{{ b.bus_number }} ({{ b.registration_number }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Type *</label>
+          <input id="mType" class="form-control" required placeholder="Brake Pad & Rotor Check" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Service Date</label>
+          <input id="mDate" type="date" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Next Due Date</label>
+          <input id="mNextDate" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Vendor</label>
+          <input id="mVendor" class="form-control" placeholder="VoltFleet Care" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cost ($)</label>
+          <input id="mCost" type="number" step="0.01" class="form-control" value="250" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select id="mStatus" class="form-select">
+          <option value="scheduled">Scheduled</option>
+          <option value="in_progress">In Progress (Marks Bus Under Maintenance)</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="mDesc" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('newMaintModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.markMaintComplete = async (id) => {
+    await window.apiFetch(`/admin/api/maintenance/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status: "completed" }),
+    });
+    window.showToast("Completed", "Service marked completed & bus restored to idle.", "success");
+    setTimeout(() => window.location.reload(), 450);
+  };
+
+  window.deleteMaint = async (id) => {
+    if (!confirm("Delete this maintenance record?")) return;
+    await window.apiFetch(`/admin/api/maintenance/${id}`, { method: "DELETE" });
+    window.showToast("Deleted", "Maintenance log removed.", "info");
+    setTimeout(() => window.location.reload(), 400);
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("newMaintForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await window.apiFetch("/admin/api/maintenance", {
+          method: "POST",
+          body: JSON.stringify({
+            bus_id: document.getElementById("mBusId").value,
+            service_type: document.getElementById("mType").value.trim(),
+            service_date: document.getElementById("mDate").value || null,
+            next_service_date: document.getElementById("mNextDate").value || null,
+            vendor: document.getElementById("mVendor").value.trim(),
+            cost: document.getElementById("mCost").value,
+            status: document.getElementById("mStatus").value,
+            description: document.getElementById("mDesc").value.trim(),
+          }),
+        });
+        window.closeModal("newMaintModal");
+        window.showToast("Saved", "Maintenance record created.", "success");
+        setTimeout(() => window.location.reload(), 450);
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

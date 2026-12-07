@@ -1,0 +1,174 @@
+{% set page_title = 'Alerts & Notification Center' %}
+{% extends "base.html" %}
+{% block title %}Notifications &amp; Emergency Alerts{% endblock %}
+{% block content %}
+
+<div class="bento-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">&#9888; Emergency SOS Incidents</div>
+      <span class="badge badge-danger">{{ emergency_alerts|selectattr('status', 'ne', 'resolved')|list|length }} Open</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Type</th><th>Triggered By</th><th>Bus</th><th>Message</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for a in emergency_alerts %}
+          <tr>
+            <td><span class="badge badge-danger">{{ a.alert_type|upper }}</span></td>
+            <td>{{ a.triggered_by_name }} <div class="text-xs text-muted">{{ a.triggered_by_role }}</div></td>
+            <td>{{ a.bus_number or '-' }}</td>
+            <td class="text-xs">{{ a.message }}</td>
+            <td><span class="badge {{ 'badge-success' if a.status == 'resolved' else 'badge-warning' }}">{{ a.status|upper }}</span></td>
+            <td>
+              {% if a.status != 'resolved' %}
+              <button class="btn btn-success btn-sm" onclick="resolveAlert({{ a.id }})">Resolve</button>
+              {% else %}
+              <span class="text-xs text-muted">Resolved</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted">No emergency incidents reported.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Dispatch Broadcast Alert</div>
+    </div>
+    <form id="broadcastForm">
+      <div class="form-group">
+        <label class="form-label">Target Bus (Optional)</label>
+        <select id="bcBus" class="form-select">
+          <option value="">All Users (Campus-wide)</option>
+          {% for b in buses %}
+          <option value="{{ b.id }}">{{ b.bus_number }} - {{ b.route_name or 'No Route' }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Alert Type</label>
+          <select id="bcType" class="form-select">
+            <option value="bus_delayed">Bus Delayed</option>
+            <option value="route_changed">Route Changed</option>
+            <option value="bus_started">Bus Started</option>
+            <option value="emergency_alert">Emergency Alert</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Severity</label>
+          <select id="bcSeverity" class="form-select">
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
+            <option value="danger">Danger</option>
+            <option value="success">Success</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input id="bcTitle" class="form-control" required placeholder="Traffic Delay on North Corridor" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <textarea id="bcMsg" class="form-control" rows="3" required placeholder="BUS-01 is running ~10 minutes behind schedule due to roadwork."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Send Real-Time Notification</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="flex-wrap:wrap;">
+    <div class="card-title">Notification History</div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <select id="notifTypeFilter" class="form-select" style="width:auto;">
+        <option value="all">All Types</option>
+        <option value="bus_started">Bus Started</option>
+        <option value="bus_approaching">Bus Approaching</option>
+        <option value="bus_arrived">Bus Arrived</option>
+        <option value="bus_delayed">Bus Delayed</option>
+        <option value="route_changed">Route Changed</option>
+        <option value="trip_completed">Trip Completed</option>
+        <option value="emergency_alert">Emergency Alert</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="markAllNotificationsRead().then(loadNotifHistory)">Mark All Read</button>
+    </div>
+  </div>
+  <div id="notifHistoryList" style="display:grid; gap:0.65rem;"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function loadNotifHistory() {
+    const t = document.getElementById("notifTypeFilter").value;
+    const res = await window.apiFetch(`/api/notifications?type=${t}`);
+    const list = document.getElementById("notifHistoryList");
+    list.innerHTML = res.items.length
+      ? res.items.map(n => `
+        <div class="card" style="padding:0.9rem; background:${n.is_read ? "var(--bg-surface)" : "var(--info-soft)"}; display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>${window.escapeHtml(n.title)}</strong>
+              <span class="badge badge-${n.severity}">${window.escapeHtml(n.notification_type)}</span>
+              ${n.is_simulated ? `<span class="badge badge-info">SIMULATED</span>` : ""}
+            </div>
+            <div class="text-sm text-secondary" style="margin-top:3px;">${window.escapeHtml(n.message)}</div>
+            <div class="text-xs text-muted mono" style="margin-top:3px;">${n.created_at}</div>
+          </div>
+          ${!n.is_read ? `<button class="btn btn-secondary btn-sm" onclick="markRead(${n.id})">Mark Read</button>` : `<span class="text-xs text-muted">Read</span>`}
+        </div>
+      `).join("")
+      : `<div class="empty-state">No notifications match this filter.</div>`;
+  }
+
+  window.markRead = async (id) => {
+    await window.apiFetch(`/api/notifications/${id}/read`, { method: "POST" });
+    loadNotifHistory();
+    window.refreshNotifications();
+  };
+
+  window.resolveAlert = async (id) => {
+    await window.apiFetch(`/admin/api/emergencies/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ status: "resolved" }),
+    });
+    window.showToast("Resolved", "Emergency incident marked resolved.", "success");
+    setTimeout(() => window.location.reload(), 450);
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadNotifHistory();
+    document.getElementById("notifTypeFilter").addEventListener("change", loadNotifHistory);
+    document.getElementById("broadcastForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await window.apiFetch("/admin/api/notifications/broadcast", {
+          method: "POST",
+          body: JSON.stringify({
+            bus_id: document.getElementById("bcBus").value || null,
+            notification_type: document.getElementById("bcType").value,
+            severity: document.getElementById("bcSeverity").value,
+            title: document.getElementById("bcTitle").value.trim(),
+            message: document.getElementById("bcMsg").value.trim(),
+          }),
+        });
+        window.showToast("Broadcast Sent", res.message, "success");
+        document.getElementById("broadcastForm").reset();
+        loadNotifHistory();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

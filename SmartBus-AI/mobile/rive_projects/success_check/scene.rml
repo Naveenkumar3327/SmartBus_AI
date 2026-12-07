@@ -1,0 +1,39 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="180" height="180" name="SuccessCheck" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg"><SolidColor colorValue="00080D19" name="Transparent"/></Fill>
+
+        <Shape x="90" y="90" scaleX="1" scaleY="1" opacity="0.3" name="SuccessHalo" id="0:20">
+            <Ellipse width="144" height="144" name="Halo"/>
+            <Fill name="HaloF"><SolidColor colorValue="3310B981" name="HC"/></Fill>
+        </Shape>
+        <Shape x="90" y="90" scaleX="1" scaleY="1" name="SuccessBadge" id="0:21">
+            <Ellipse width="104" height="104" name="Badge"/>
+            <Fill name="BadgeF"><SolidColor colorValue="FF10B981" name="BC"/></Fill>
+        </Shape>
+
+        <StateMachine name="SuccessSM" id="0:7">
+            <StateMachineLayer name="Layer1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="80" name="SuccessPulse" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="0"/>
+                    <KeyFrameDouble value="1.15" frame="40"/>
+                    <KeyFrameDouble value="0.9" frame="80"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.9" frame="0"/>
+                    <KeyFrameDouble value="1.15" frame="40"/>
+                    <KeyFrameDouble value="0.9" frame="80"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

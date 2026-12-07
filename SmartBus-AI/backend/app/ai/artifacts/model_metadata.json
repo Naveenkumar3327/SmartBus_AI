@@ -1,0 +1,21 @@
+{
+  "is_trained": true,
+  "status": "trained",
+  "model_version": "rf-v20261205165548",
+  "algorithm_eta": "RandomForestRegressor (Scikit-learn)",
+  "algorithm_delay": "RandomForestClassifier (Scikit-learn)",
+  "trained_at": "2026-12-05T16:55:48.066991+00:00",
+  "sample_count": 411,
+  "train_count": 328,
+  "test_count": 83,
+  "metrics": {
+    "eta_mae_minutes": 2.33,
+    "eta_r2_score": 0.903,
+    "delay_accuracy": 0.855,
+    "delay_classes_present": [
+      0,
+      1
+    ]
+  },
+  "message": "Scikit-learn ETA and delay models trained successfully."
+}

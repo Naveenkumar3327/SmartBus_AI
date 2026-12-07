@@ -1,0 +1,193 @@
+{% set page_title = 'Student Management' %}
+{% extends "base.html" %}
+{% block title %}Student Management{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Student Directory &amp; Bus Assignments</div>
+    <button type="button" class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Add Student</button>
+  </div>
+
+  <div style="margin-bottom:1rem; max-width:340px;">
+    <input id="studentSearch" type="search" class="form-control" placeholder="Search student name, ID, class..." />
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Student ID</th><th>Name &amp; Class</th><th>Parent</th><th>Assigned Bus &amp; Route</th><th>Pickup / Drop-off</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="studentsTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div id="studentModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="studentModalTitle">Add Student</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('studentModal')">&times;</button>
+    </div>
+    <form id="studentForm">
+      <input type="hidden" id="stuId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Student ID *</label>
+          <input id="stuCode" class="form-control" required placeholder="STU-2026-010" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input id="stuName" class="form-control" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Class / Department *</label>
+          <input id="stuClass" class="form-control" required placeholder="Grade 10 - STEM" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Linked Parent</label>
+          <select id="stuParent" class="form-select">
+            <option value="">None</option>
+            {% for p in parents %}
+            <option value="{{ p.id }}">{{ p.full_name }} ({{ p.email }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Parent Contact Phone</label>
+          <input id="stuPhone" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Bus</label>
+          <select id="stuBus" class="form-select">
+            <option value="">Unassigned</option>
+            {% for b in buses %}
+            <option value="{{ b.id }}">{{ b.bus_number }} - {{ b.route_name or 'No Route' }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Pickup Point</label>
+          <input id="stuPickup" class="form-control" placeholder="North Hills Plaza" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Drop-off Point</label>
+          <input id="stuDropoff" class="form-control" placeholder="Main Campus Gate A" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('studentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div id="qrModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog" style="max-width:400px; text-align:center;">
+    <div class="modal-header">
+      <h3 id="qrModalTitle">Student QR Pass</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('qrModal')">&times;</button>
+    </div>
+    <img id="qrModalImg" src="" alt="Student QR Code" style="width:210px; height:210px; border-radius:12px; border:1px solid var(--border-subtle);" />
+    <div id="qrModalMeta" class="text-xs mono text-muted" style="margin-top:0.75rem;"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function loadStudents() {
+    const q = document.getElementById("studentSearch").value.trim();
+    const res = await window.apiFetch(`/admin/api/students?search=${encodeURIComponent(q)}`);
+    const tbody = document.getElementById("studentsTbody");
+    tbody.innerHTML = res.items.length
+      ? res.items.map(s => `
+        <tr>
+          <td class="mono text-xs"><strong>${window.escapeHtml(s.student_code)}</strong></td>
+          <td><strong>${window.escapeHtml(s.full_name)}</strong><div class="text-xs text-muted">${window.escapeHtml(s.class_grade)}</div></td>
+          <td class="text-xs">${window.escapeHtml(s.parent_name || "Unlinked")}<div class="text-muted">${window.escapeHtml(s.parent_contact_phone || "")}</div></td>
+          <td><strong>${window.escapeHtml(s.bus_number || "Unassigned")}</strong><div class="text-xs text-muted">${window.escapeHtml(s.route_name || "")}</div></td>
+          <td class="text-xs">${window.escapeHtml(s.pickup_label || "-")} &rarr; ${window.escapeHtml(s.dropoff_label || "-")}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick="viewQr(${s.id})">QR</button>
+              <button class="btn btn-secondary btn-sm" onclick='openStudentModal(${JSON.stringify(s)})'>Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="6" class="text-center text-muted">No students found.</td></tr>`;
+  }
+
+  window.viewQr = async function (id) {
+    const res = await window.apiFetch(`/admin/api/students/${id}`);
+    document.getElementById("qrModalTitle").textContent = `${res.student.full_name} (${res.student.student_code})`;
+    document.getElementById("qrModalImg").src = res.student.qr_image;
+    document.getElementById("qrModalMeta").textContent = `Token: ${res.student.qr_token}`;
+    window.openModal("qrModal");
+  };
+
+  window.openStudentModal = function (s = null) {
+    document.getElementById("studentModalTitle").textContent = s ? `Edit ${s.full_name}` : "Add Student";
+    document.getElementById("stuId").value = s ? s.id : "";
+    document.getElementById("stuCode").value = s ? s.student_code : "";
+    document.getElementById("stuCode").disabled = Boolean(s);
+    document.getElementById("stuName").value = s ? s.full_name : "";
+    document.getElementById("stuClass").value = s ? s.class_grade : "";
+    document.getElementById("stuParent").value = s && s.parent_id ? s.parent_id : "";
+    document.getElementById("stuPhone").value = s ? (s.parent_contact_phone || "") : "";
+    document.getElementById("stuBus").value = s && s.bus_id ? s.bus_id : "";
+    document.getElementById("stuPickup").value = s ? (s.pickup_label || "") : "";
+    document.getElementById("stuDropoff").value = s ? (s.dropoff_label || "") : "";
+    window.openModal("studentModal");
+  };
+
+  window.deleteStudent = async function (id) {
+    if (!confirm("Delete this student record?")) return;
+    await window.apiFetch(`/admin/api/students/${id}`, { method: "DELETE" });
+    window.showToast("Deleted", "Student record removed.", "info");
+    loadStudents();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadStudents();
+    document.getElementById("studentSearch").addEventListener("input", loadStudents);
+    document.getElementById("studentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("stuId").value;
+      const payload = {
+        student_code: document.getElementById("stuCode").value.trim(),
+        full_name: document.getElementById("stuName").value.trim(),
+        class_grade: document.getElementById("stuClass").value.trim(),
+        parent_id: document.getElementById("stuParent").value || null,
+        parent_contact_phone: document.getElementById("stuPhone").value.trim(),
+        bus_id: document.getElementById("stuBus").value || null,
+        pickup_label: document.getElementById("stuPickup").value.trim(),
+        dropoff_label: document.getElementById("stuDropoff").value.trim(),
+      };
+      try {
+        await window.apiFetch(id ? `/admin/api/students/${id}` : "/admin/api/students", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+        window.closeModal("studentModal");
+        window.showToast("Saved", "Student saved successfully.", "success");
+        loadStudents();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% set hide_shell = True %}
+{% extends "base.html" %}
+{% block title %}AI Smart Transit SaaS{% endblock %}
+{% block public_content %}
+<header class="topbar" style="background:var(--bg-topbar);">
+  <div style="display:flex; align-items:center; gap:0.75rem;">
+    <div class="brand-mark">SB</div>
+    <div>
+      <strong style="font-size:1.02rem; letter-spacing:-0.02em;">SmartBus AI</strong>
+      <span class="badge badge-info" style="margin-left:6px;">Enterprise Fleet SaaS</span>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:0.65rem;">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleTheme()">&#9681; Theme</button>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Sign In</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Create Account</a>
+  </div>
+</header>
+
+<section style="max-width:1240px; margin:0 auto; padding:3.5rem 1.5rem 2rem;">
+  <div class="bento-grid-2" style="align-items:center; gap:2.5rem;">
+    <div>
+      <div class="badge badge-info" style="margin-bottom:1rem;">
+        <span class="pulse-dot"></span> Real-Time GPS &bull; Scikit-learn ETA &bull; QR Boarding
+      </div>
+      <h1 style="font-size:clamp(2.1rem, 4.2vw, 3.35rem); line-height:1.1; margin-bottom:1.1rem;">
+        Intelligent Campus &amp; School Bus Fleet Telemetry
+      </h1>
+      <p class="text-secondary" style="font-size:1.05rem; max-width:560px; margin-bottom:1.75rem;">
+        Live Socket.IO fleet tracking, machine-learning ETA &amp; delay prediction, geofenced arrival alerts, QR student boarding verification, and emergency SOS command in one unified platform.
+      </p>
+      <div style="display:flex; gap:0.85rem; flex-wrap:wrap;">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg">Launch Portal &rarr;</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">Parent / Student Sign Up</a>
+      </div>
+    </div>
+
+    <div class="card gradient-border-card tilt-card" style="padding:1.5rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.1rem;">
+        <strong>Live Fleet Pulse</strong>
+        <span class="badge badge-success"><span class="pulse-dot"></span> Telemetry Ready</span>
+      </div>
+      <div class="bento-grid-equal" style="margin-bottom:0.85rem;">
+        <div class="card" style="padding:1rem; background:var(--bg-surface-muted);">
+          <div class="text-xs text-muted">Active Fleet Units</div>
+          <div class="stat-value stat-counter" data-target="{{ stats.buses }}">{{ stats.buses }}</div>
+        </div>
+        <div class="card" style="padding:1rem; background:var(--bg-surface-muted);">
+          <div class="text-xs text-muted">Mapped Routes</div>
+          <div class="stat-value stat-counter" data-target="{{ stats.routes }}">{{ stats.routes }}</div>
+        </div>
+        <div class="card" style="padding:1rem; background:var(--bg-surface-muted);">
+          <div class="text-xs text-muted">Enrolled Students</div>
+          <div class="stat-value stat-counter" data-target="{{ stats.students }}">{{ stats.students }}</div>
+        </div>
+        <div class="card" style="padding:1rem; background:var(--bg-surface-muted);">
+          <div class="text-xs text-muted">Active Trips Now</div>
+          <div class="stat-value stat-counter" data-target="{{ stats.active_trips }}">{{ stats.active_trips }}</div>
+        </div>
+      </div>
+      <div class="text-xs text-muted">Supports Role-Based Portals: Administrator, Driver, Parent &amp; Student</div>
+    </div>
+  </div>
+</section>
+
+<section style="max-width:1240px; margin:0 auto; padding:1rem 1.5rem 4rem;">
+  <div class="bento-grid-3 stagger-grid">
+    <div class="card card-hover tilt-card">
+      <div class="badge badge-info" style="margin-bottom:0.65rem;">Fleet Command</div>
+      <h3 style="margin-bottom:0.4rem;">Admin Operations Suite</h3>
+      <p class="text-sm text-secondary">Manage buses, drivers, students, parents, geofenced routes, maintenance schedules, and CSV/PDF reports.</p>
+    </div>
+    <div class="card card-hover tilt-card">
+      <div class="badge badge-success" style="margin-bottom:0.65rem;">Mobile-First</div>
+      <h3 style="margin-bottom:0.4rem;">Driver GPS &amp; QR Cockpit</h3>
+      <p class="text-sm text-secondary">One-tap trip start/end, live mobile GPS sharing, instant QR student boarding verification, and SOS panic dispatch.</p>
+    </div>
+    <div class="card card-hover tilt-card">
+      <div class="badge badge-warning" style="margin-bottom:0.65rem;">AI Intelligence</div>
+      <h3 style="margin-bottom:0.4rem;">Scikit-learn ETA &amp; Safety</h3>
+      <p class="text-sm text-secondary">RandomForest ETA &amp; delay probability predictions, route deviation detection, and real-time parent arrival alerts.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,147 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="320" height="320" name="SmartBusLogo" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <Fill name="BgTransparent">
+            <SolidColor colorValue="00080D19" name="Transparent"/>
+        </Fill>
+
+        <!-- Center AI Beacon Halo -->
+        <Shape x="160" y="160" scaleX="1" scaleY="1" opacity="0.28" name="PulseRingOuter" id="0:20">
+            <Ellipse width="250" height="250" name="OuterCircle"/>
+            <Stroke thickness="3" name="OuterStroke">
+                <SolidColor colorValue="FF06B6D4" name="CyanRing"/>
+            </Stroke>
+        </Shape>
+
+        <Shape x="160" y="160" scaleX="1" scaleY="1" opacity="0.45" name="PulseRingInner" id="0:21">
+            <Ellipse width="204" height="204" name="InnerCircle"/>
+            <Fill name="InnerGlow">
+                <SolidColor colorValue="222563EB" name="NavyGlow"/>
+            </Fill>
+            <Stroke thickness="2" name="InnerStroke">
+                <SolidColor colorValue="FF3B82F6" name="ElectricBorder"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bus Chassis -->
+        <Shape x="160" y="162" name="BusBody" id="0:22">
+            <Rectangle width="144" height="118" cornerRadiusTL="28" cornerRadiusTR="28" cornerRadiusBL="20" cornerRadiusBR="20" linkCornerRadius="false" name="ChassisRect"/>
+            <Fill name="ChassisFill">
+                <LinearGradient startX="-72" startY="-59" endX="72" endY="59" name="BusGrad">
+                    <GradientStop position="0" colorValue="FF3B82F6" name="Stop1"/>
+                    <GradientStop position="1" colorValue="FF1D4ED8" name="Stop2"/>
+                </LinearGradient>
+            </Fill>
+            <Stroke thickness="3" name="ChassisStroke">
+                <SolidColor colorValue="FF93C5FD" name="LightBlueEdge"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Roof AI Sensor Bar -->
+        <Shape x="160" y="96" name="SensorPod" id="0:23">
+            <Rectangle width="62" height="14" cornerRadiusTL="7" name="PodRect"/>
+            <Fill name="PodFill">
+                <SolidColor colorValue="FF06B6D4" name="CyanPod"/>
+            </Fill>
+        </Shape>
+
+        <!-- Windshield -->
+        <Shape x="160" y="142" name="Windshield" id="0:24">
+            <Rectangle width="114" height="52" cornerRadiusTL="14" name="GlassRect"/>
+            <Fill name="GlassFill">
+                <SolidColor colorValue="FF080D19" name="DarkGlass"/>
+            </Fill>
+            <Stroke thickness="2" name="GlassRim">
+                <SolidColor colorValue="FF38BDF8" name="CyanRim"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Headlights -->
+        <Shape x="116" y="196" name="LeftHeadlight" id="0:25">
+            <Ellipse width="18" height="18" name="LeftLamp"/>
+            <Fill name="LeftLampFill">
+                <SolidColor colorValue="FFF59E0B" name="AmberLeft"/>
+            </Fill>
+        </Shape>
+        <Shape x="204" y="196" name="RightHeadlight" id="0:26">
+            <Ellipse width="18" height="18" name="RightLamp"/>
+            <Fill name="RightLampFill">
+                <SolidColor colorValue="FFF59E0B" name="AmberRight"/>
+            </Fill>
+        </Shape>
+
+        <!-- Wheels -->
+        <Shape x="114" y="226" name="LeftWheel" id="0:27">
+            <Rectangle width="24" height="18" cornerRadiusTL="6" name="WheelL"/>
+            <Fill name="WheelLFill">
+                <SolidColor colorValue="FF0F172A" name="WheelDarkL"/>
+            </Fill>
+        </Shape>
+        <Shape x="206" y="226" name="RightWheel" id="0:28">
+            <Rectangle width="24" height="18" cornerRadiusTL="6" name="WheelR"/>
+            <Fill name="WheelRFill">
+                <SolidColor colorValue="FF0F172A" name="WheelDarkR"/>
+            </Fill>
+        </Shape>
+
+        <!-- AI Signal Dot -->
+        <Shape x="160" y="142" scaleX="1" scaleY="1" name="AiCoreDot" id="0:29">
+            <Ellipse width="14" height="14" name="CoreDot"/>
+            <Fill name="CoreFill">
+                <SolidColor colorValue="FF10B981" name="EmeraldSignal"/>
+            </Fill>
+        </Shape>
+
+        <StateMachine name="SmartBusLogoSM" id="0:7">
+            <StateMachineBool name="isPulsing" value="true" id="0:30"/>
+            <StateMachineLayer name="BaseLayer" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="90" name="PulseAndFloat" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.92" frame="0"/>
+                    <KeyFrameDouble value="1.08" frame="45"/>
+                    <KeyFrameDouble value="0.92" frame="90"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.92" frame="0"/>
+                    <KeyFrameDouble value="1.08" frame="45"/>
+                    <KeyFrameDouble value="0.92" frame="90"/>
+                </KeyedProperty>
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble value="0.2" frame="0"/>
+                    <KeyFrameDouble value="0.55" frame="45"/>
+                    <KeyFrameDouble value="0.2" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:22">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="162" frame="0"/>
+                    <KeyFrameDouble value="156" frame="45"/>
+                    <KeyFrameDouble value="162" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:29">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.85" frame="0"/>
+                    <KeyFrameDouble value="1.35" frame="45"/>
+                    <KeyFrameDouble value="0.85" frame="90"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.85" frame="0"/>
+                    <KeyFrameDouble value="1.35" frame="45"/>
+                    <KeyFrameDouble value="0.85" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

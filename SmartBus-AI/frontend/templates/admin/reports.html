@@ -1,0 +1,52 @@
+{% set page_title = 'Analytics & Reports' %}
+{% extends "base.html" %}
+{% block title %}Analytics &amp; Reports{% endblock %}
+{% block content %}
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header">
+    <div class="card-title">Exportable Compliance &amp; Operations Reports</div>
+    <span class="badge badge-info">CSV &amp; PDF Ready</span>
+  </div>
+
+  <div class="bento-grid-3 stagger-grid">
+    {% set report_items = [
+      ('daily_trips', 'Daily Trip Report', 'All trips created or completed over the last 24 hours.'),
+      ('weekly_trips', 'Weekly Trip Report', '7-day operational volume, delays, and distances.'),
+      ('bus_utilization', 'Bus Utilization Report', 'Seat occupancy, total trips, odometer & status.'),
+      ('driver_activity', 'Driver Activity Report', 'Completed trips, availability & safety ratings.'),
+      ('student_boarding', 'Student Boarding Report', 'Verified QR check-in/out logs with timestamps.'),
+      ('delays', 'Delay Report', 'All trips exceeding scheduled arrival thresholds.'),
+      ('emergencies', 'Emergency Reports', 'SOS alerts, breakdown logs & resolution history.')
+    ] %}
+    {% for key, title, desc in report_items %}
+    <div class="card card-hover" style="background:var(--bg-surface-muted);">
+      <h3 style="margin-bottom:0.35rem;">{{ title }}</h3>
+      <p class="text-xs text-secondary" style="margin-bottom:0.9rem;">{{ desc }}</p>
+      <div style="display:flex; gap:0.5rem;">
+        <a href="/api/reports/export?type={{ key }}&amp;format=csv" class="btn btn-secondary btn-sm">Download CSV</a>
+        <a href="/api/reports/export?type={{ key }}&amp;format=pdf" class="btn btn-primary btn-sm">Download PDF</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">7-Day Fleet Reliability Trend</div>
+  </div>
+  <div style="height:300px;">
+    <canvas id="reportsWeeklyChart"></canvas>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.renderWeeklyTripsChart("reportsWeeklyChart", {{ weekly|tojson }});
+  });
+</script>
+{% endblock %}

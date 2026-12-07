@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}SmartBus AI{% endblock %} | AI Smart Bus Tracking &amp; Alert System</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+  {% block extra_css %}{% endblock %}
+
+  <script>
+    window.GOOGLE_MAPS_API_KEY = "{{ google_maps_api_key or '' }}";
+    (function () {
+      const t = localStorage.getItem("smartbus_theme") || "dark";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body class="{% block body_class %}{% endblock %}" data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}">
+  <!-- Custom Loading Screen -->
+  <div id="appPreloader" class="app-preloader" aria-hidden="true">
+    <div class="preloader-ring"></div>
+    <div style="font-weight:700; font-size:0.95rem; letter-spacing:-0.01em;">SmartBus AI Telemetry</div>
+  </div>
+
+  <!-- Floating Decorative Background Orbs -->
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  {% if current_user.is_authenticated and not hide_shell %}
+  <div class="app-shell">
+    {% include "components/sidebar.html" %}
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <div class="main-wrapper">
+      {% include "components/topbar.html" %}
+      <main class="page-content page-transition">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert-banner {{ 'danger' if cat == 'error' else cat }}">
+                <span>{{ msg }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    <main class="page-transition" style="position:relative; z-index:1;">
+      {% block public_content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <!-- Core Libraries -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  {% if has_google_maps_key %}
+  <script src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

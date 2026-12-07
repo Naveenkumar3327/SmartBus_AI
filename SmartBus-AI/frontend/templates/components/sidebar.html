@@ -1,0 +1,94 @@
+<aside class="sidebar" aria-label="Primary Navigation">
+  <div class="sidebar-brand">
+    <div class="brand-mark">SB</div>
+    <div class="brand-text">
+      <strong style="font-size:0.96rem; letter-spacing:-0.02em;">SmartBus AI</strong>
+      <span style="font-size:0.7rem; color:rgba(248,250,252,0.55);">Transit Intelligence</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% if current_user.role == 'admin' %}
+      <div class="sidebar-section-label">Operations</div>
+      <a href="{{ url_for('admin.dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.dashboard' }}">
+        <span class="nav-icon">&#9635;</span><span class="nav-label">Overview</span>
+      </a>
+      <a href="{{ url_for('admin.live_tracking') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.live_tracking' }}">
+        <span class="nav-icon">&#9673;</span><span class="nav-label">Live Tracking</span>
+      </a>
+      <a href="{{ url_for('admin.trips_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.trips_page' }}">
+        <span class="nav-icon">&#8644;</span><span class="nav-label">Trip Management</span>
+      </a>
+      <a href="{{ url_for('admin.attendance_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.attendance_page' }}">
+        <span class="nav-icon">&#10003;</span><span class="nav-label">Attendance</span>
+      </a>
+
+      <div class="sidebar-section-label">Fleet &amp; Directory</div>
+      <a href="{{ url_for('admin.buses_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.buses_page' }}">
+        <span class="nav-icon">&#128652;</span><span class="nav-label">Bus Management</span>
+      </a>
+      <a href="{{ url_for('admin.maintenance_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.maintenance_page' }}">
+        <span class="nav-icon">&#128295;</span><span class="nav-label">Maintenance</span>
+      </a>
+      <a href="{{ url_for('admin.drivers_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.drivers_page' }}">
+        <span class="nav-icon">&#128100;</span><span class="nav-label">Driver Management</span>
+      </a>
+      <a href="{{ url_for('admin.students_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.students_page' }}">
+        <span class="nav-icon">&#127891;</span><span class="nav-label">Student Management</span>
+      </a>
+      <a href="{{ url_for('admin.parents_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.parents_page' }}">
+        <span class="nav-icon">&#128106;</span><span class="nav-label">Parent Management</span>
+      </a>
+      <a href="{{ url_for('admin.routes_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.routes_page' }}">
+        <span class="nav-icon">&#128205;</span><span class="nav-label">Route Management</span>
+      </a>
+
+      <div class="sidebar-section-label">Intelligence</div>
+      <a href="{{ url_for('admin.notifications_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.notifications_page' }}">
+        <span class="nav-icon">&#128276;</span><span class="nav-label">Notifications</span>
+      </a>
+      <a href="{{ url_for('admin.ai_insights_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.ai_insights_page' }}">
+        <span class="nav-icon">&#10024;</span><span class="nav-label">AI Insights</span>
+      </a>
+      <a href="{{ url_for('admin.reports_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.reports_page' }}">
+        <span class="nav-icon">&#128202;</span><span class="nav-label">Analytics &amp; Reports</span>
+      </a>
+      <a href="{{ url_for('admin.settings_page') }}" class="nav-item {{ 'active' if request.endpoint == 'admin.settings_page' }}">
+        <span class="nav-icon">&#9881;</span><span class="nav-label">Settings</span>
+      </a>
+
+    {% elif current_user.role == 'driver' %}
+      <div class="sidebar-section-label">Driver Cockpit</div>
+      <a href="{{ url_for('driver.dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'driver.dashboard' }}">
+        <span class="nav-icon">&#128652;</span><span class="nav-label">My Route &amp; Trip</span>
+      </a>
+      <a href="{{ url_for('auth.profile') }}" class="nav-item {{ 'active' if request.endpoint == 'auth.profile' }}">
+        <span class="nav-icon">&#128100;</span><span class="nav-label">Profile &amp; Security</span>
+      </a>
+
+    {% elif current_user.role == 'parent' %}
+      <div class="sidebar-section-label">Parent Portal</div>
+      <a href="{{ url_for('parent.dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'parent.dashboard' }}">
+        <span class="nav-icon">&#128205;</span><span class="nav-label">Student Tracking</span>
+      </a>
+      <a href="{{ url_for('auth.profile') }}" class="nav-item {{ 'active' if request.endpoint == 'auth.profile' }}">
+        <span class="nav-icon">&#128100;</span><span class="nav-label">Profile &amp; Security</span>
+      </a>
+
+    {% elif current_user.role == 'student' %}
+      <div class="sidebar-section-label">Student Portal</div>
+      <a href="{{ url_for('parent.student_dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'parent.student_dashboard' }}">
+        <span class="nav-icon">&#128652;</span><span class="nav-label">My Bus &amp; QR Pass</span>
+      </a>
+      <a href="{{ url_for('auth.profile') }}" class="nav-item {{ 'active' if request.endpoint == 'auth.profile' }}">
+        <span class="nav-icon">&#128100;</span><span class="nav-label">Profile &amp; Security</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('auth.logout') }}" class="nav-item" style="color:rgba(248,113,113,0.92);">
+      <span class="nav-icon">&#8594;</span><span class="nav-label">Sign Out</span>
+    </a>
+  </div>
+</aside>

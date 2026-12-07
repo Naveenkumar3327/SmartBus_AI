@@ -1,0 +1,34 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="220" height="120" name="LoadingBus" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg"><SolidColor colorValue="00080D19" name="Transparent"/></Fill>
+
+        <Shape x="110" y="90" name="RoadLine" id="0:20">
+            <Rectangle width="170" height="6" cornerRadiusTL="3" name="RL"/>
+            <Fill name="RLF"><SolidColor colorValue="FF17233A" name="RLC"/></Fill>
+        </Shape>
+        <Shape x="110" y="60" name="BusIcon" id="0:21">
+            <Rectangle width="78" height="36" cornerRadiusTL="10" name="BI"/>
+            <Fill name="BIF"><SolidColor colorValue="FF3B82F6" name="BIC"/></Fill>
+        </Shape>
+
+        <StateMachine name="LoadingSM" id="0:7">
+            <StateMachineLayer name="Layer1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="60" name="BusBounce" id="0:6">
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="y">
+                    <KeyFrameDouble value="62" frame="0"/>
+                    <KeyFrameDouble value="54" frame="30"/>
+                    <KeyFrameDouble value="62" frame="60"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

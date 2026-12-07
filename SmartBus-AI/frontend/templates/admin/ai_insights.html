@@ -1,0 +1,95 @@
+{% set page_title = 'AI Transit Intelligence & Predictions' %}
+{% extends "base.html" %}
+{% block title %}AI Insights{% endblock %}
+{% block content %}
+
+<div class="card gradient-border-card" style="margin-bottom:1.25rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <div class="badge {{ 'badge-success' if model_meta.is_trained else 'badge-warning' }}" style="margin-bottom:0.5rem;">
+        {{ 'SCIKIT-LEARN MODEL TRAINED' if model_meta.is_trained else 'BASELINE ESTIMATION ACTIVE (UNTRAINED)' }}
+      </div>
+      <h2>Scikit-learn ETA &amp; Delay Intelligence Pipeline</h2>
+      <p class="text-sm text-secondary" style="margin-top:0.35rem;">
+        {{ model_meta.message }} &bull; Historical dataset records: <strong class="mono">{{ sample_count }}</strong>
+        {% if model_meta.is_trained and model_meta.metrics %}
+          &bull; ETA MAE: <strong class="mono">{{ model_meta.metrics.eta_mae_minutes }} min</strong>
+          &bull; Delay Classifier Accuracy: <strong class="mono">{{ (model_meta.metrics.delay_accuracy * 100)|round(1) }}%</strong>
+        {% endif %}
+      </p>
+    </div>
+    <button id="trainAiBtn" type="button" class="btn btn-primary">Train / Retrain Models</button>
+  </div>
+</div>
+
+<div class="bento-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Live Bus ETA &amp; Delay Probability</div>
+      <span class="badge badge-info">{{ live_predictions|length }} Buses</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Bus &amp; Route</th><th>Predicted ETA</th><th>Delay Prob.</th><th>Deviation</th><th>Method</th></tr>
+        </thead>
+        <tbody>
+          {% for p in live_predictions %}
+          <tr>
+            <td><strong>{{ p.bus_number }}</strong><div class="text-xs text-muted">{{ p.route_name }}</div></td>
+            <td class="mono"><strong>{{ p.predicted_eta_minutes }} min</strong></td>
+            <td class="mono">
+              {% if p.delay_probability is not none %}
+                <span class="badge {{ 'badge-danger' if p.delay_probability >= 0.5 else 'badge-success' }}">{{ (p.delay_probability * 100)|round(1) }}%</span>
+              {% else %}
+                <span class="text-xs text-muted">Requires ML model</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if p.is_deviation %}
+                <span class="badge badge-danger">Deviated ({{ p.deviation_meters }}m)</span>
+              {% else %}
+                <span class="badge badge-success">On Corridor</span>
+              {% endif %}
+            </td>
+            <td class="mono text-xs">{{ p.method_used }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Scheduled vs. Actual Route Duration</div>
+    </div>
+    <div style="height:290px;">
+      <canvas id="routeTrendChart"></canvas>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.renderRoutePerformanceChart("routeTrendChart", {{ route_trends|tojson }});
+    document.getElementById("trainAiBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("trainAiBtn");
+      btn.disabled = true;
+      btn.textContent = "Training Models...";
+      try {
+        const res = await window.apiFetch("/admin/api/ai/train", { method: "POST" });
+        window.showToast("AI Pipeline Complete", res.message, "success");
+        setTimeout(() => window.location.reload(), 650);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Train / Retrain Models";
+        window.showToast("Training Blocked", err.message, "warning");
+      }
+    });
+  });
+</script>
+{% endblock %}

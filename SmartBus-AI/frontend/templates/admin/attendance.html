@@ -1,0 +1,150 @@
+{% set page_title = 'Student Attendance & QR Boarding' %}
+{% extends "base.html" %}
+{% block title %}Attendance Management{% endblock %}
+{% block content %}
+
+<div class="kpi-grid">
+  <div class="card card-hover">
+    <div class="stat-label">Total Enrolled Students</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.total_students }}">{{ summary.total_students }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">Total Boarded Scans</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.total_boarded }}">{{ summary.total_boarded }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">Total Alighted Scans</div>
+    <div class="stat-value stat-counter" data-target="{{ summary.total_alighted }}">{{ summary.total_alighted }}</div>
+  </div>
+  <div class="card card-hover">
+    <div class="stat-label">Active Trips Accepting Check-ins</div>
+    <div class="stat-value stat-counter" data-target="{{ active_trips|length }}">{{ active_trips|length }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header" style="flex-wrap:wrap;">
+    <div class="card-title">QR Boarding &amp; Attendance Logs</div>
+    <div style="display:flex; gap:0.5rem;">
+      <a href="/api/reports/export?type=student_boarding&amp;format=csv" class="btn btn-secondary btn-sm">Export CSV</a>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openModal('attModal')">+ Record Attendance</button>
+    </div>
+  </div>
+
+  <div class="form-grid" style="margin-bottom:1rem;">
+    <input id="attSearch" type="search" class="form-control" placeholder="Search student name, ID, trip code..." />
+    <select id="attBusFilter" class="form-select">
+      <option value="">All Buses</option>
+      {% for b in buses %}
+      <option value="{{ b.id }}">{{ b.bus_number }} - {{ b.route_name or 'No Route' }}</option>
+      {% endfor %}
+    </select>
+    <select id="attStatusFilter" class="form-select">
+      <option value="all">All Statuses</option>
+      <option value="boarded">Boarded</option>
+      <option value="alighted">Alighted</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Student ID</th><th>Student Name</th><th>Class</th><th>Bus</th><th>Trip Code</th><th>Status</th><th>Timestamp</th></tr>
+      </thead>
+      <tbody id="attTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="attModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Record Student Attendance</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('attModal')">&times;</button>
+    </div>
+    <form id="attForm">
+      <div class="form-group">
+        <label class="form-label">Student *</label>
+        <select id="attStudentId" class="form-select" required>
+          {% for s in students %}
+          <option value="{{ s.id }}">{{ s.student_code }} - {{ s.full_name }} ({{ s.bus_number or 'Unassigned' }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Active Trip *</label>
+          <select id="attTripId" class="form-select" required>
+            {% for t in active_trips %}
+            <option value="{{ t.id }}">{{ t.trip_code }} ({{ t.bus_number }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status *</label>
+          <select id="attStatusVal" class="form-select">
+            <option value="boarded">Boarded</option>
+            <option value="alighted">Alighted</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('attModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Attendance</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function loadAttendance() {
+    const q = document.getElementById("attSearch").value.trim();
+    const bus = document.getElementById("attBusFilter").value;
+    const st = document.getElementById("attStatusFilter").value;
+    const res = await window.apiFetch(`/admin/api/attendance?search=${encodeURIComponent(q)}&bus_id=${bus}&status=${st}`);
+    const tbody = document.getElementById("attTbody");
+    tbody.innerHTML = res.items.length
+      ? res.items.map(r => `
+        <tr>
+          <td class="mono text-xs"><strong>${window.escapeHtml(r.student_code)}</strong></td>
+          <td><strong>${window.escapeHtml(r.student_name)}</strong></td>
+          <td class="text-xs text-muted">${window.escapeHtml(r.class_grade)}</td>
+          <td>${window.escapeHtml(r.bus_number)}</td>
+          <td class="mono text-xs">${window.escapeHtml(r.trip_code)}</td>
+          <td><span class="badge ${r.boarding_status === "boarded" ? "badge-success" : "badge-info"}">${window.escapeHtml(r.boarding_status.toUpperCase())}</span></td>
+          <td class="mono text-xs">${r.boarded_at}</td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="7" class="text-center text-muted">No attendance records match the filter.</td></tr>`;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadAttendance();
+    ["attSearch", "attBusFilter", "attStatusFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", loadAttendance);
+      document.getElementById(id).addEventListener("change", loadAttendance);
+    });
+    document.getElementById("attForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await window.apiFetch("/admin/api/attendance", {
+          method: "POST",
+          body: JSON.stringify({
+            student_id: document.getElementById("attStudentId").value,
+            trip_id: document.getElementById("attTripId").value,
+            boarding_status: document.getElementById("attStatusVal").value,
+          }),
+        });
+        window.closeModal("attModal");
+        window.showToast("Saved", "Attendance record added.", "success");
+        loadAttendance();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% set hide_shell = True %}
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block public_content %}
+<div style="min-height:100vh; display:grid; place-items:center; padding:1.5rem;">
+  <div style="width:100%; max-width:960px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1.5rem; align-items:stretch;">
+    <div class="card gradient-border-card" style="padding:2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+        <a href="{{ url_for('main.index') }}" style="display:flex; align-items:center; gap:0.65rem;">
+          <div class="brand-mark">SB</div>
+          <strong>SmartBus AI</strong>
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleTheme()">&#9681; Theme</button>
+      </div>
+
+      <h1 style="font-size:1.6rem; margin-bottom:0.35rem;">Welcome back</h1>
+      <p class="text-sm text-secondary" style="margin-bottom:1.25rem;">Sign in to access your role-based transportation portal.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert-banner {{ 'danger' if cat == 'error' else cat }}">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label" for="loginIdentifier">Email or Username</label>
+          <input id="loginIdentifier" name="identifier" type="text" class="form-control" placeholder="admin@smartbus.edu" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Password</label>
+          <div class="input-icon-wrap">
+            <input id="loginPassword" name="password" type="password" class="form-control" placeholder="••••••••" required autocomplete="current-password" />
+            <button type="button" class="input-action-btn" data-toggle-password="loginPassword" aria-label="Show password">&#128065;</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; font-size:0.84rem;">
+          <label style="display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+            <input type="checkbox" name="remember" value="1" /> Keep me signed in
+          </label>
+          <a href="{{ url_for('auth.forgot_password') }}" style="color:var(--electric-500); font-weight:600;">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">Sign In &rarr;</button>
+      </form>
+
+      <p class="text-sm text-muted" style="text-align:center; margin-top:1.25rem;">
+        New Parent or Student? <a href="{{ url_for('auth.register') }}" style="color:var(--electric-500); font-weight:600;">Create an account</a>
+      </p>
+    </div>
+
+    <div class="card" style="padding:2rem; display:flex; flex-direction:column; justify-content:space-between;">
+      <div>
+        <div class="badge badge-info" style="margin-bottom:0.75rem;">Quick Demo Access</div>
+        <h2 style="margin-bottom:0.45rem;">Role-Based Demo Accounts</h2>
+        <p class="text-sm text-secondary" style="margin-bottom:1.15rem;">Click any role card below to autofill credentials and inspect its dedicated portal.</p>
+
+        <div style="display:grid; gap:0.75rem;">
+          <button type="button" class="card card-hover" style="text-align:left; padding:0.9rem; cursor:pointer;" onclick="fillDemo('admin@smartbus.edu','Admin@123')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Administrator</strong><span class="badge badge-info">Full Command</span>
+            </div>
+            <div class="text-xs mono text-muted">admin@smartbus.edu / Admin@123</div>
+          </button>
+
+          <button type="button" class="card card-hover" style="text-align:left; padding:0.9rem; cursor:pointer;" onclick="fillDemo('driver1@smartbus.edu','Driver@123')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Driver (driver1..driver8)</strong><span class="badge badge-success">Mobile GPS &amp; QR</span>
+            </div>
+            <div class="text-xs mono text-muted">driver1@smartbus.edu / Driver@123</div>
+          </button>
+
+          <button type="button" class="card card-hover" style="text-align:left; padding:0.9rem; cursor:pointer;" onclick="fillDemo('parent1@smartbus.edu','Parent@123')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Parent (parent1..parent20)</strong><span class="badge badge-warning">Child ETA &amp; Alerts</span>
+            </div>
+            <div class="text-xs mono text-muted">parent1@smartbus.edu / Parent@123</div>
+          </button>
+
+          <button type="button" class="card card-hover" style="text-align:left; padding:0.9rem; cursor:pointer;" onclick="fillDemo('student1@smartbus.edu','Student@123')">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Student (student1..student30)</strong><span class="badge badge-neutral">QR Pass &amp; Bus</span>
+            </div>
+            <div class="text-xs mono text-muted">student1@smartbus.edu / Student@123</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-xs text-muted" style="margin-top:1.25rem;">
+        Protected with Werkzeug PBKDF2 password hashing, CSRF tokens, rate limiting &amp; RBAC.
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function fillDemo(email, pw) {
+    document.getElementById("loginIdentifier").value = email;
+    document.getElementById("loginPassword").value = pw;
+    window.showToast("Demo Credentials Loaded", `Ready to sign in as ${email}`, "info");
+  }
+</script>
+{% endblock %}

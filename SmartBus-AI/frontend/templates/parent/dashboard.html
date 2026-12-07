@@ -1,0 +1,303 @@
+{% set page_title = 'Parent Student Tracking Portal' %}
+{% extends "base.html" %}
+{% block title %}Parent Portal{% endblock %}
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+  <div>
+    <h1>Welcome, {{ current_user.full_name }}</h1>
+    <p class="text-sm text-secondary">Track linked students in real time with AI ETA, boarding confirmations, and safety alerts.</p>
+  </div>
+  {% if students %}
+  <div class="tab-bar">
+    {% for s in students %}
+    <a href="{{ url_for('parent.dashboard', student_id=s.id) }}" class="tab-btn {{ 'active' if active_context and active_context.student.id == s.id else '' }}">
+      {{ s.full_name }} ({{ s.bus_number or 'No Bus' }})
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% if active_context %}
+  {% set stu = active_context.student %}
+  {% set snap = active_context.snapshot %}
+  {% set bus = active_context.bus %}
+  {% set att = active_context.attendance_summary %}
+
+  {% if snap and (snap.is_deviation or snap.delay_minutes > 5) %}
+  <div class="alert-banner warning" style="margin-bottom:1.15rem;">
+    <div>
+      <strong>&#9888; Live Transit Alert for {{ stu.full_name }}:</strong>
+      {% if snap.is_deviation %}Route deviation ({{ snap.deviation_distance_m }}m off corridor). {% endif %}
+      {% if snap.delay_minutes > 5 %}Bus running {{ snap.delay_minutes }} min behind schedule.{% endif %}
+    </div>
+    <span class="badge badge-warning">Active Alert</span>
+  </div>
+  {% endif %}
+
+  <!-- Hero Pickup & Arrival ETA Card -->
+  <div class="eta-hero" style="margin-bottom:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+          <span class="badge" style="background:rgba(255,255,255,0.16); color:#fff;">{{ stu.full_name }} &bull; {{ stu.class_grade }} &bull; {{ stu.student_code }}</span>
+          <span class="badge" style="background:rgba(16,185,129,0.28); color:#d1fae5;">{{ att.current_stage_label }}</span>
+        </div>
+        <div style="display:flex; align-items:baseline; gap:1.25rem; flex-wrap:wrap;">
+          <div>
+            <div id="portalEtaValue" class="eta-hero-number">{{ snap.eta_prediction.predicted_eta_minutes ~ ' min' if snap and snap.eta_prediction else '--' }}</div>
+            <div style="opacity:0.85; font-size:0.86rem;">Campus Arrival ETA</div>
+          </div>
+          {% if active_context.pickup_eta_minutes %}
+          <div style="border-left:1px solid rgba(255,255,255,0.25); padding-left:1.25rem;">
+            <div style="font-size:1.85rem; font-weight:800;">~{{ active_context.pickup_eta_minutes }} min</div>
+            <div style="opacity:0.85; font-size:0.86rem;">Pickup Stop ETA ({{ stu.pickup_label }})</div>
+          </div>
+          {% endif %}
+        </div>
+        <div style="margin-top:0.65rem; font-size:0.85rem; opacity:0.92;">
+          {% if snap %}
+            {% if snap.gps_status == 'live' %}
+              <span class="pulse-dot" style="color:#34d399;"></span> Live GPS Telemetry Active
+            {% elif snap.gps_status == 'simulated' %}
+              <span class="pulse-dot" style="color:#93c5fd;"></span> DEMO SIMULATION MODE Active
+            {% elif snap.gps_status == 'stale' %}
+              &#9888; GPS Signal Outdated ({{ snap.gps_age_seconds }}s ago)
+            {% else %}
+              &#9675; Bus is currently on standby / awaiting trip start
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('studentQrModal')">Student QR Pass</button>
+        {% if bus and bus.driver_phone %}
+        <a href="tel:{{ bus.driver_phone }}" class="btn btn-secondary btn-sm">&#128222; Call Driver</a>
+        {% endif %}
+        <button type="button" class="btn btn-danger btn-sm" onclick="triggerPortalSos({{ bus.id if bus else 'null' }})">&#9888; Emergency SOS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip & Boarding Status Timeline -->
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header" style="margin-bottom:0.75rem;">
+      <div class="card-title">Live Boarding &amp; School Arrival Status</div>
+      <span class="badge badge-info">Attendance Rate: {{ att.attendance_rate_pct }}%</span>
+    </div>
+    <div class="timeline-row">
+      {% for step in active_context.trip_timeline %}
+      <div class="timeline-step {{ 'done' if step.done else '' }}">
+        <span>{{ '&#10004;' if step.done else '&#9675;' }}</span>
+        <span>{{ step.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Info Cards -->
+  <div class="kpi-grid stagger-grid">
+    <div class="card card-hover">
+      <div class="text-xs text-muted">Assigned Bus &amp; Occupancy</div>
+      <h3 style="margin-top:4px;">{{ bus.bus_number if bus else 'Unassigned' }}</h3>
+      <div class="text-xs text-muted mono">{{ bus.registration_number if bus else '-' }}</div>
+      {% if snap %}
+      <div class="text-xs mono text-muted" style="margin-top:6px;">{{ snap.boarded_count }}/{{ snap.capacity }} onboard</div>
+      <div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:{{ snap.occupancy_pct }}%;"></div></div>
+      {% endif %}
+    </div>
+    <div class="card card-hover">
+      <div class="text-xs text-muted">Driver &amp; Emergency Contact</div>
+      <h3 style="margin-top:4px;">{{ bus.driver_name if bus and bus.driver_name else 'Unassigned' }}</h3>
+      <div class="text-xs text-muted mono">{{ bus.driver_phone if bus and bus.driver_phone else 'No phone listed' }}</div>
+    </div>
+    <div class="card card-hover">
+      <div class="text-xs text-muted">Pickup &amp; Drop-off Stops</div>
+      <div class="text-sm" style="margin-top:4px;"><strong>{{ stu.pickup_label or 'Main Stop' }}</strong></div>
+      <div class="text-xs text-muted">&rarr; {{ stu.dropoff_label or 'Campus Gate' }}</div>
+    </div>
+    <div class="card card-hover">
+      <div class="text-xs text-muted">Attendance Summary</div>
+      <div class="stat-value" style="margin-top:4px;">{{ att.total_boarded }}</div>
+      <div class="text-xs text-muted">{{ att.total_alighted }} Verified School Drop-offs</div>
+    </div>
+  </div>
+
+  <!-- Live Map + Notifications & Preferences -->
+  <div class="bento-grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="pulse-dot" style="color:var(--success-500);"></span> Live Bus Tracking Map</div>
+        {% if snap and snap.latest_gps %}
+        <span class="text-xs mono text-muted">Speed: {{ snap.latest_gps.speed_kmh }} km/h</span>
+        {% endif %}
+      </div>
+      <div class="map-shell" style="min-height:370px;">
+        <div id="portalLiveMap" class="map-canvas" style="min-height:370px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Alerts &amp; Preferences</div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="markAllNotificationsRead()">Mark all read</button>
+      </div>
+      <div class="tab-bar" data-tab-group style="margin-bottom:0.85rem;">
+        <button type="button" class="tab-btn active" data-tab-target="parentNotifsPanel">Notifications</button>
+        <button type="button" class="tab-btn" data-tab-target="parentPrefsPanel">Preferences</button>
+      </div>
+
+      <div id="parentNotifsPanel" class="tab-panel active" style="max-height:300px; overflow-y:auto;">
+        <div style="display:grid; gap:0.6rem;">
+          {% for n in notifications %}
+          <div style="padding:0.7rem; border-radius:var(--radius-md); border:1px solid var(--border-subtle); background:{{ 'var(--bg-surface)' if n.is_read else 'var(--info-soft)' }};">
+            <strong class="text-sm">{{ n.title }}</strong>
+            <div class="text-xs text-secondary">{{ n.message }}</div>
+          </div>
+          {% else %}
+          <div class="empty-state">No alerts received yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="parentPrefsPanel" class="tab-panel">
+        {% set prefs = current_user.notification_preferences or {} %}
+        <form id="parentPrefsForm" style="display:grid; gap:0.6rem;">
+          {% for key, label in [
+            ('bus_started', 'Bus Started Trip'),
+            ('bus_approaching', 'Bus Approaching Pickup Stop'),
+            ('bus_arrived', 'Boarding & Stop Arrival Confirmations'),
+            ('bus_delayed', 'Traffic & Delay Warnings'),
+            ('route_changed', 'Route Deviation Alerts'),
+            ('trip_completed', 'Reached Campus / Dropped Off')
+          ] %}
+          <label style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0.75rem; border-radius:var(--radius-sm); background:var(--bg-surface-muted); cursor:pointer;">
+            <span class="text-sm">{{ label }}</span>
+            <input type="checkbox" name="{{ key }}" {{ 'checked' if prefs.get(key, True) }} />
+          </label>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-sm">Save Notification Preferences</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip History & Attendance History -->
+  <div class="bento-grid-equal">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Trip History</div></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Trip Code</th><th>Status</th><th>Delay</th><th>Started</th></tr></thead>
+          <tbody>
+            {% for t in active_context.trip_history %}
+            <tr>
+              <td class="mono text-xs">{{ t.trip_code }}</td>
+              <td><span class="badge {{ 'badge-success' if t.status == 'completed' else ('badge-warning' if t.status == 'delayed' else 'badge-info') }}">{{ t.status|upper }}</span></td>
+              <td class="mono text-xs">{{ t.delay_minutes }} min</td>
+              <td class="mono text-xs">{{ t.started_at or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No trip history available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Attendance &amp; QR Boarding History</div></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Trip</th><th>Bus</th><th>Status</th><th>Timestamp</th></tr></thead>
+          <tbody>
+            {% for b in active_context.boarding_history %}
+            <tr>
+              <td class="mono text-xs">{{ b.trip_code }}</td>
+              <td>{{ b.bus_number }}</td>
+              <td><span class="badge {{ 'badge-success' if b.boarding_status == 'boarded' else 'badge-info' }}">{{ b.boarding_status|upper }}</span></td>
+              <td class="mono text-xs">{{ b.boarded_at }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No boarding scans recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student QR Modal -->
+  <div id="studentQrModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog" style="max-width:380px; text-align:center;">
+      <div class="modal-header">
+        <h3>{{ stu.full_name }} - Boarding Pass</h3>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('studentQrModal')">&times;</button>
+      </div>
+      <img src="{{ active_context.qr_image }}" alt="Boarding QR Code" style="width:210px; height:210px; border-radius:12px;" />
+      <div class="text-xs mono text-muted" style="margin-top:0.65rem;">{{ stu.student_code }} &bull; {{ bus.bus_number if bus else '' }}</div>
+    </div>
+  </div>
+
+{% else %}
+  <div class="card empty-state">
+    <h3>No Linked Students Yet</h3>
+    <p class="text-sm text-secondary">Ask your transport administrator to link your student profile to your parent account.</p>
+  </div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function triggerPortalSos(busId) {
+    const msg = prompt("Describe your emergency alert for campus transit security:", "Parent emergency assistance requested.");
+    if (msg === null) return;
+    try {
+      await window.apiFetch("/api/emergency/sos", {
+        method: "POST",
+        body: JSON.stringify({ bus_id: busId, alert_type: "sos", message: msg }),
+      });
+      window.showToast("Emergency Sent", "Campus fleet administrators have been notified.", "danger");
+    } catch (err) {
+      window.showToast("Error", err.message, "danger");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const prefsForm = document.getElementById("parentPrefsForm");
+    if (prefsForm) {
+      prefsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {};
+        prefsForm.querySelectorAll("input[type=checkbox]").forEach(cb => { payload[cb.name] = cb.checked; });
+        try {
+          await window.apiFetch("/api/notifications/preferences", { method: "POST", body: JSON.stringify(payload) });
+          window.showToast("Saved", "Notification preferences updated.", "success");
+        } catch (err) {
+          window.showToast("Error", err.message, "danger");
+        }
+      });
+    }
+
+    const snap = {{ active_context.snapshot|tojson if active_context and active_context.snapshot else 'null' }};
+    if (snap) {
+      const map = new window.SmartBusMap("portalLiveMap", { selectedBusId: snap.bus_id });
+      map.updateBuses([snap]);
+      if (window.io) {
+        const socket = window.smartBusSocket || window.io();
+        window.smartBusSocket = socket;
+        socket.on("bus:location_update", (updated) => {
+          if (updated.bus_id === snap.bus_id) {
+            map.updateBuses([updated]);
+            const etaEl = document.getElementById("portalEtaValue");
+            if (etaEl && updated.eta_prediction) etaEl.textContent = updated.eta_prediction.predicted_eta_minutes + " min";
+          }
+        });
+      }
+    }
+  });
+</script>
+{% endblock %}

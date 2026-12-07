@@ -1,0 +1,331 @@
+{% set page_title = 'Bus & Maintenance Management' %}
+{% extends "base.html" %}
+{% block title %}Bus Management{% endblock %}
+{% block content %}
+
+<div class="card" style="margin-bottom:1.25rem;">
+  <div class="card-header" style="flex-wrap:wrap;">
+    <div class="card-title">Fleet Inventory</div>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openModal('maintModal')">+ Log Maintenance</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openBusModal()">+ Add Bus</button>
+    </div>
+  </div>
+
+  <div class="form-grid" style="margin-bottom:1rem;">
+    <input id="busSearchInput" type="search" class="form-control" placeholder="Search registration, bus number, model..." />
+    <select id="busStatusFilter" class="form-select">
+      <option value="all">All Statuses</option>
+      <option value="active">Active</option>
+      <option value="idle">Idle</option>
+      <option value="maintenance">Maintenance</option>
+      <option value="inactive">Inactive</option>
+    </select>
+    <select id="busSortSelect" class="form-select">
+      <option value="bus_number">Sort by Bus No.</option>
+      <option value="capacity">Sort by Capacity</option>
+      <option value="status">Sort by Status</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Bus No.</th><th>Registration</th><th>Model &amp; Capacity</th><th>Driver</th><th>Route</th><th>Status</th><th>Next Service</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="busesTableBody">
+        <tr><td colspan="8"><div class="skeleton skeleton-line"></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="busesPagination" style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem;"></div>
+</div>
+
+<!-- Maintenance & Service Reminders -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Maintenance Records &amp; Service Reminders</div>
+    <span class="badge badge-warning">{{ upcoming_maintenance|length }} Upcoming</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Bus</th><th>Service Type</th><th>Service Date</th><th>Next Due</th><th>Cost</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for m in maintenance_records %}
+        <tr>
+          <td><strong>{{ m.bus_number }}</strong></td>
+          <td>{{ m.service_type }}<div class="text-xs text-muted">{{ m.description }}</div></td>
+          <td class="mono text-xs">{{ m.service_date }}</td>
+          <td class="mono text-xs">{{ m.next_due_date or '-' }}</td>
+          <td class="mono">${{ '%.2f'|format(m.cost or 0) }}</td>
+          <td><span class="badge {{ 'badge-success' if m.status == 'completed' else 'badge-warning' }}">{{ m.status|upper }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No maintenance records logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Bus Modal -->
+<div id="busModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="busModalTitle">Add Bus</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('busModal')">&times;</button>
+    </div>
+    <form id="busForm">
+      <input type="hidden" id="busIdField" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Bus Number *</label>
+          <input id="busNumberField" class="form-control" required placeholder="BUS-06" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Registration Number *</label>
+          <input id="busRegField" class="form-control" required placeholder="KA-01-SB-1006" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Model *</label>
+          <input id="busModelField" class="form-control" required placeholder="Volvo 9400" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Capacity *</label>
+          <input id="busCapacityField" type="number" min="1" class="form-control" required value="42" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Assigned Driver</label>
+          <select id="busDriverField" class="form-select">
+            <option value="">Unassigned</option>
+            {% for d in drivers %}
+            <option value="{{ d.id }}">{{ d.full_name }} ({{ d.license_number }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Route</label>
+          <select id="busRouteField" class="form-select">
+            <option value="">Unassigned</option>
+            {% for r in routes %}
+            <option value="{{ r.id }}">{{ r.route_code }} - {{ r.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="busStatusField" class="form-select">
+            <option value="idle">Idle</option>
+            <option value="active">Active</option>
+            <option value="maintenance">Maintenance</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Next Service Date</label>
+          <input id="busNextSvcField" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('busModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Bus</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Maintenance Modal -->
+<div id="maintModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Log Maintenance Record</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('maintModal')">&times;</button>
+    </div>
+    <form id="maintForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Bus *</label>
+          <select id="maintBusId" class="form-select" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Type *</label>
+          <input id="maintType" class="form-control" required placeholder="Brake & Tire Service" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Service Date</label>
+          <input id="maintDate" type="date" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Next Due Date</label>
+          <input id="maintNextDate" type="date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Cost ($)</label>
+          <input id="maintCost" type="number" step="0.01" class="form-control" value="150" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="maintStatus" class="form-select">
+            <option value="completed">Completed</option>
+            <option value="in_progress">In Progress</option>
+            <option value="scheduled">Scheduled</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea id="maintDesc" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('maintModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let currentPage = 1;
+  async function loadBuses(page = 1) {
+    currentPage = page;
+    const search = document.getElementById("busSearchInput").value.trim();
+    const status = document.getElementById("busStatusFilter").value;
+    const sort = document.getElementById("busSortSelect").value;
+    const res = await window.apiFetch(`/admin/api/buses?search=${encodeURIComponent(search)}&status=${status}&sort=${sort}&page=${page}&per_page=8`);
+    const tbody = document.getElementById("busesTableBody");
+    const maintSelect = document.getElementById("maintBusId");
+    maintSelect.innerHTML = res.items.map(b => `<option value="${b.id}">${window.escapeHtml(b.bus_number)} (${window.escapeHtml(b.registration_number)})</option>`).join("");
+
+    if (!res.items.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">No buses found.</td></tr>`;
+    } else {
+      tbody.innerHTML = res.items.map(b => {
+        const cls = b.status === "active" ? "badge-success" : b.status === "maintenance" ? "badge-warning" : "badge-neutral";
+        return `
+          <tr>
+            <td><strong>${window.escapeHtml(b.bus_number)}</strong></td>
+            <td class="mono text-xs">${window.escapeHtml(b.registration_number)}</td>
+            <td>${window.escapeHtml(b.model)} <span class="text-xs text-muted">(${b.capacity} seats)</span></td>
+            <td>${window.escapeHtml(b.driver_name || "Unassigned")}</td>
+            <td>${window.escapeHtml(b.route_name || "Unassigned")}</td>
+            <td><span class="badge ${cls}">${window.escapeHtml(b.status.toUpperCase())}</span></td>
+            <td class="mono text-xs">${b.next_service_date || "-"}</td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick='openBusModal(${JSON.stringify(b)})'>Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteBus(${b.id}, '${window.escapeHtml(b.bus_number)}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+    const pag = document.getElementById("busesPagination");
+    pag.innerHTML = `
+      <span class="text-xs text-muted">Total: ${res.total} buses &bull; Page ${res.page} of ${Math.max(1, res.pages)}</span>
+      <div style="display:flex; gap:0.5rem;">
+        <button class="btn btn-secondary btn-sm" ${res.page <= 1 ? "disabled" : ""} onclick="loadBuses(${res.page - 1})">Prev</button>
+        <button class="btn btn-secondary btn-sm" ${res.page >= res.pages ? "disabled" : ""} onclick="loadBuses(${res.page + 1})">Next</button>
+      </div>
+    `;
+  }
+
+  window.openBusModal = function (bus = null) {
+    document.getElementById("busModalTitle").textContent = bus ? `Edit ${bus.bus_number}` : "Add New Bus";
+    document.getElementById("busIdField").value = bus ? bus.id : "";
+    document.getElementById("busNumberField").value = bus ? bus.bus_number : "";
+    document.getElementById("busRegField").value = bus ? bus.registration_number : "";
+    document.getElementById("busModelField").value = bus ? bus.model : "";
+    document.getElementById("busCapacityField").value = bus ? bus.capacity : 42;
+    document.getElementById("busDriverField").value = bus && bus.driver_id ? bus.driver_id : "";
+    document.getElementById("busRouteField").value = bus && bus.route_id ? bus.route_id : "";
+    document.getElementById("busStatusField").value = bus ? bus.status : "idle";
+    document.getElementById("busNextSvcField").value = bus && bus.next_service_date ? bus.next_service_date : "";
+    window.openModal("busModal");
+  };
+
+  window.deleteBus = async function (id, label) {
+    if (!confirm(`Delete bus ${label}? This removes its schedule link.`)) return;
+    try {
+      await window.apiFetch(`/admin/api/buses/${id}`, { method: "DELETE" });
+      window.showToast("Bus Deleted", `${label} removed.`, "info");
+      loadBuses(currentPage);
+    } catch (err) {
+      window.showToast("Error", err.message, "danger");
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadBuses();
+    ["busSearchInput", "busStatusFilter", "busSortSelect"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => loadBuses(1));
+      document.getElementById(id).addEventListener("change", () => loadBuses(1));
+    });
+
+    document.getElementById("busForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("busIdField").value;
+      const payload = {
+        bus_number: document.getElementById("busNumberField").value.trim(),
+        registration_number: document.getElementById("busRegField").value.trim(),
+        model: document.getElementById("busModelField").value.trim(),
+        capacity: parseInt(document.getElementById("busCapacityField").value, 10),
+        driver_id: document.getElementById("busDriverField").value || null,
+        route_id: document.getElementById("busRouteField").value || null,
+        status: document.getElementById("busStatusField").value,
+        next_service_date: document.getElementById("busNextSvcField").value || null,
+      };
+      try {
+        await window.apiFetch(id ? `/admin/api/buses/${id}` : "/admin/api/buses", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+        window.closeModal("busModal");
+        window.showToast("Success", "Bus saved to MySQL database.", "success");
+        loadBuses(currentPage);
+      } catch (err) {
+        window.showToast("Save Failed", err.message, "danger");
+      }
+    });
+
+    document.getElementById("maintForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await window.apiFetch("/admin/api/maintenance", {
+          method: "POST",
+          body: JSON.stringify({
+            bus_id: document.getElementById("maintBusId").value,
+            service_type: document.getElementById("maintType").value,
+            service_date: document.getElementById("maintDate").value || null,
+            next_service_date: document.getElementById("maintNextDate").value || null,
+            cost: document.getElementById("maintCost").value,
+            status: document.getElementById("maintStatus").value,
+            description: document.getElementById("maintDesc").value,
+          }),
+        });
+        window.closeModal("maintModal");
+        window.showToast("Maintenance Saved", "Service record logged.", "success");
+        setTimeout(() => window.location.reload(), 400);
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

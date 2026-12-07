@@ -1,0 +1,64 @@
+{% set page_title = 'Trip Management' %}
+{% extends "base.html" %}
+{% block title %}Trip Management{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Fleet Trips</div>
+    <a href="{{ url_for('admin.live_tracking') }}" class="btn btn-primary btn-sm">View Live Map</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Trip Code</th><th>Bus &amp; Driver</th><th>Route</th><th>Status</th><th>Distance</th><th>Delay</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for t in trips %}
+        <tr>
+          <td class="mono text-xs">
+            <strong>{{ t.trip_code }}</strong>
+            {% if t.is_simulated %}<span class="badge badge-info">SIMULATED</span>{% endif %}
+          </td>
+          <td><strong>{{ t.bus_number }}</strong><div class="text-xs text-muted">{{ t.driver_name }}</div></td>
+          <td class="text-xs">{{ t.route_name }}</td>
+          <td><span class="badge {{ 'badge-success' if t.status == 'completed' else ('badge-info' if t.status == 'active' else 'badge-warning') }}">{{ t.status|upper }}</span></td>
+          <td class="mono text-xs">{{ t.distance_covered_km }} km</td>
+          <td class="mono text-xs">{{ t.delay_minutes }} min</td>
+          <td>
+            {% if t.status in ['active', 'delayed'] %}
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-success btn-sm" onclick="updateTripStatus({{ t.id }}, 'completed')">Complete</button>
+              <button class="btn btn-warning btn-sm" onclick="updateTripStatus({{ t.id }}, 'delayed', 10)">Mark Delayed</button>
+            </div>
+            {% else %}
+            <span class="text-xs text-muted">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No trips recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.updateTripStatus = async function (id, status, delay_minutes = 0) {
+    try {
+      await window.apiFetch(`/admin/api/trips/${id}/status`, {
+        method: "POST",
+        body: JSON.stringify({ status, delay_minutes }),
+      });
+      window.showToast("Trip Updated", `Trip marked ${status}.`, "success");
+      setTimeout(() => window.location.reload(), 450);
+    } catch (err) {
+      window.showToast("Error", err.message, "danger");
+    }
+  };
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="460" height="180" name="BusRouteDrive" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg">
+            <SolidColor colorValue="00080D19" name="Transparent"/>
+        </Fill>
+
+        <!-- Road Track -->
+        <Shape x="230" y="138" name="RoadBase" id="0:20">
+            <Rectangle width="400" height="8" cornerRadiusTL="4" name="RoadRect"/>
+            <Fill name="RoadFill">
+                <LinearGradient startX="-200" startY="0" endX="200" endY="0" name="RoadGrad">
+                    <GradientStop position="0" colorValue="FF2563EB" name="S1"/>
+                    <GradientStop position="1" colorValue="FF06B6D4" name="S2"/>
+                </LinearGradient>
+            </Fill>
+        </Shape>
+
+        <!-- Route Stop Waypoints -->
+        <Shape x="60" y="138" name="StopStart" id="0:21">
+            <Ellipse width="16" height="16" name="Stop1"/>
+            <Fill name="Stop1Fill"><SolidColor colorValue="FF10B981" name="C1"/></Fill>
+        </Shape>
+        <Shape x="230" y="138" name="StopMid" id="0:22">
+            <Ellipse width="14" height="14" name="Stop2"/>
+            <Fill name="Stop2Fill"><SolidColor colorValue="FF3B82F6" name="C2"/></Fill>
+        </Shape>
+        <Shape x="400" y="138" name="StopDest" id="0:23">
+            <Ellipse width="18" height="18" name="Stop3"/>
+            <Fill name="Stop3Fill"><SolidColor colorValue="FFF59E0B" name="C3"/></Fill>
+        </Shape>
+
+        <!-- Moving Bus Group -->
+        <Shape x="95" y="106" name="MovingBusBody" id="0:24">
+            <Rectangle width="110" height="44" cornerRadiusTL="12" cornerRadiusTR="16" cornerRadiusBL="8" cornerRadiusBR="8" linkCornerRadius="false" name="BusSide"/>
+            <Fill name="BusSideFill">
+                <LinearGradient startX="-55" startY="-22" endX="55" endY="22" name="BusSideGrad">
+                    <GradientStop position="0" colorValue="FF3B82F6" name="B1"/>
+                    <GradientStop position="1" colorValue="FF1D4ED8" name="B2"/>
+                </LinearGradient>
+            </Fill>
+            <Stroke thickness="2" name="BusRim"><SolidColor colorValue="FF93C5FD" name="Rim"/></Stroke>
+        </Shape>
+        <Shape x="108" y="96" name="BusWindows" id="0:25">
+            <Rectangle width="72" height="16" cornerRadiusTL="5" name="WinRect"/>
+            <Fill name="WinFill"><SolidColor colorValue="FF080D19" name="Glass"/></Fill>
+        </Shape>
+        <Shape x="68" y="128" name="WheelRear" id="0:26">
+            <Ellipse width="18" height="18" name="W1"/>
+            <Fill name="W1Fill"><SolidColor colorValue="FF0F172A" name="W1C"/></Fill>
+            <Stroke thickness="2" name="W1Rim"><SolidColor colorValue="FF38BDF8" name="W1S"/></Stroke>
+        </Shape>
+        <Shape x="128" y="128" name="WheelFront" id="0:27">
+            <Ellipse width="18" height="18" name="W2"/>
+            <Fill name="W2Fill"><SolidColor colorValue="FF0F172A" name="W2C"/></Fill>
+            <Stroke thickness="2" name="W2Rim"><SolidColor colorValue="FF38BDF8" name="W2S"/></Stroke>
+        </Shape>
+        <Shape x="152" y="112" opacity="0.6" name="HeadlightBeam" id="0:28">
+            <Ellipse width="28" height="14" name="Beam"/>
+            <Fill name="BeamFill"><SolidColor colorValue="88F59E0B" name="BeamC"/></Fill>
+        </Shape>
+
+        <StateMachine name="BusDriveSM" id="0:7">
+            <StateMachineBool name="isMoving" value="true" id="0:30"/>
+            <StateMachineLayer name="DriveLayer" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="150" name="DriveRoute" id="0:6">
+            <KeyedObject objectId="0:24">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="95" frame="0"/>
+                    <KeyFrameDouble value="355" frame="120"/>
+                    <KeyFrameDouble value="95" frame="150"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:25">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="108" frame="0"/>
+                    <KeyFrameDouble value="368" frame="120"/>
+                    <KeyFrameDouble value="108" frame="150"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:26">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="68" frame="0"/>
+                    <KeyFrameDouble value="328" frame="120"/>
+                    <KeyFrameDouble value="68" frame="150"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:27">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="128" frame="0"/>
+                    <KeyFrameDouble value="388" frame="120"/>
+                    <KeyFrameDouble value="128" frame="150"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:28">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble value="152" frame="0"/>
+                    <KeyFrameDouble value="412" frame="120"/>
+                    <KeyFrameDouble value="152" frame="150"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

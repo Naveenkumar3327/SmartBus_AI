@@ -1,0 +1,145 @@
+{% set page_title = 'Parent Management' %}
+{% extends "base.html" %}
+{% block title %}Parent Management{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Parents &amp; Linked Students</div>
+    <button type="button" class="btn btn-primary btn-sm" onclick="openParentModal()">+ Register Parent</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Parent Name</th><th>Contact</th><th>Address</th><th>Linked Students</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="parentsTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="parentModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="parentModalTitle">Register Parent</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('parentModal')">&times;</button>
+    </div>
+    <form id="parentForm">
+      <input type="hidden" id="parentId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input id="parName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input id="parEmail" type="email" class="form-control" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input id="parPhone" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Relationship</label>
+          <input id="parRel" class="form-control" value="Parent" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Home Address</label>
+        <input id="parAddr" class="form-control" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Link Associated Students (Ctrl/Cmd+Click for multiple)</label>
+        <select id="parStudents" class="form-select" multiple style="min-height:120px;">
+          {% for s in students %}
+          <option value="{{ s.id }}">{{ s.student_code }} - {{ s.full_name }} ({{ s.class_grade }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('parentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Parent</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function loadParents() {
+    const res = await window.apiFetch("/admin/api/parents");
+    const tbody = document.getElementById("parentsTbody");
+    tbody.innerHTML = res.items.length
+      ? res.items.map(p => `
+        <tr>
+          <td><strong>${window.escapeHtml(p.full_name)}</strong><div class="text-xs text-muted">${window.escapeHtml(p.email)}</div></td>
+          <td class="text-xs">${window.escapeHtml(p.phone || "-")}</td>
+          <td class="text-xs">${window.escapeHtml(p.address || "-")}</td>
+          <td>${p.students.map(s => `<span class="badge badge-info" style="margin:2px;">${window.escapeHtml(s.full_name)}</span>`).join("") || '<span class="text-xs text-muted">None linked</span>'}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick='openParentModal(${JSON.stringify(p)})'>Manage</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteParent(${p.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="5" class="text-center text-muted">No parents registered.</td></tr>`;
+  }
+
+  window.openParentModal = function (p = null) {
+    document.getElementById("parentModalTitle").textContent = p ? `Edit ${p.full_name}` : "Register Parent";
+    document.getElementById("parentId").value = p ? p.id : "";
+    document.getElementById("parName").value = p ? p.full_name : "";
+    document.getElementById("parEmail").value = p ? p.email : "";
+    document.getElementById("parEmail").disabled = Boolean(p);
+    document.getElementById("parPhone").value = p ? (p.phone || "") : "";
+    document.getElementById("parRel").value = p ? (p.relationship_type || "Parent") : "Parent";
+    document.getElementById("parAddr").value = p ? (p.address || "") : "";
+    const linkedIds = new Set(p ? p.students.map(s => String(s.id)) : []);
+    Array.from(document.getElementById("parStudents").options).forEach(opt => {
+      opt.selected = linkedIds.has(opt.value);
+    });
+    window.openModal("parentModal");
+  };
+
+  window.deleteParent = async function (id) {
+    if (!confirm("Delete this parent account?")) return;
+    await window.apiFetch(`/admin/api/parents/${id}`, { method: "DELETE" });
+    window.showToast("Deleted", "Parent removed.", "info");
+    loadParents();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadParents();
+    document.getElementById("parentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("parentId").value;
+      const student_ids = Array.from(document.getElementById("parStudents").selectedOptions).map(o => parseInt(o.value, 10));
+      try {
+        await window.apiFetch(id ? `/admin/api/parents/${id}` : "/admin/api/parents", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("parName").value.trim(),
+            email: document.getElementById("parEmail").value.trim(),
+            phone: document.getElementById("parPhone").value.trim(),
+            relationship_type: document.getElementById("parRel").value.trim(),
+            address: document.getElementById("parAddr").value.trim(),
+            student_ids,
+          }),
+        });
+        window.closeModal("parentModal");
+        window.showToast("Saved", "Parent record updated.", "success");
+        loadParents();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}

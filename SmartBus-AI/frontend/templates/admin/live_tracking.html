@@ -1,0 +1,68 @@
+{% set page_title = 'Live Fleet Tracking' %}
+{% extends "base.html" %}
+{% block title %}Live Bus Tracking{% endblock %}
+{% block content %}
+
+<div class="alert-banner info" style="flex-wrap:wrap;">
+  <div>
+    <strong>Telemetry Status:</strong>
+    {% if has_google_maps_key %}Google Maps API Connected.{% else %}Using Precision Vector Map (add <code>GOOGLE_MAPS_API_KEY</code> in <code>.env</code> for Google Maps tiles).{% endif %}
+    <span class="text-xs" style="margin-left:8px;">Demo simulation data is always explicitly labeled <strong>SIMULATED DEMO</strong>.</span>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <button id="simToggleBtn" type="button" class="btn {{ 'btn-danger' if sim_running else 'btn-primary' }} btn-sm">
+      {{ 'Stop Demo Simulation' if sim_running else 'Start Demo Simulation' }}
+    </button>
+    <button id="simStepBtn" type="button" class="btn btn-secondary btn-sm">Step Simulation</button>
+  </div>
+</div>
+
+<div class="tracking-workspace">
+  <div class="card" style="display:flex; flex-direction:column; gap:0.85rem;">
+    <div class="card-header" style="margin-bottom:0;">
+      <div class="card-title">Active &amp; Idle Fleet</div>
+      <span class="badge badge-info">{{ snapshots|length }} Buses</span>
+    </div>
+
+    <input id="trackSearch" type="search" class="form-control" placeholder="Search bus, registration, driver..." />
+    <div class="form-grid" style="gap:0.6rem;">
+      <select id="trackRouteFilter" class="form-select">
+        <option value="">All Routes</option>
+        {% for r in routes %}
+        <option value="{{ r.id }}">{{ r.route_code }} - {{ r.name }}</option>
+        {% endfor %}
+      </select>
+      <select id="trackStatusFilter" class="form-select">
+        <option value="all">All Statuses</option>
+        <option value="active">Active Trips Only</option>
+        <option value="inactive">Inactive / Idle</option>
+      </select>
+    </div>
+
+    <div id="busFeedList" class="bus-feed-list"></div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:1rem;">
+    <div class="map-shell" style="min-height:470px;">
+      <div id="liveFleetMap" class="map-canvas" style="min-height:470px;"></div>
+    </div>
+
+    <div id="selectedBusDetail" class="card">
+      <div class="text-sm text-muted">Click any bus marker on the map or select a bus from the left feed to inspect live coordinates, speed, stops, and AI ETA.</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.initLiveTracking({
+      mapId: "liveFleetMap",
+      routes: {{ routes|tojson }},
+      initialBuses: {{ snapshots|tojson }},
+    });
+  });
+</script>
+{% endblock %}

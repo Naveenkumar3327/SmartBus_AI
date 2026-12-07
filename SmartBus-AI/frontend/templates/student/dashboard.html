@@ -1,0 +1,233 @@
+{% set page_title = 'Student Transit & Safety Portal' %}
+{% extends "base.html" %}
+{% block title %}Student Portal{% endblock %}
+{% block content %}
+
+{% if active_context %}
+  {% set stu = active_context.student %}
+  {% set snap = active_context.snapshot %}
+  {% set bus = active_context.bus %}
+  {% set att = active_context.attendance_summary %}
+
+  {% if snap and snap.is_deviation %}
+  <div class="alert-banner warning" style="margin-bottom:1.15rem;">
+    <div><strong>&#9888; Route Deviation Alert:</strong> {{ bus.bus_number if bus else 'Your bus' }} is currently {{ snap.deviation_distance_m }}m off the normal route corridor.</div>
+    <span class="badge badge-warning">Monitored</span>
+  </div>
+  {% endif %}
+
+  <!-- Hero ETA & Digital QR Boarding Pass -->
+  <div class="eta-hero" style="margin-bottom:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.25rem;">
+      <div style="flex:1; min-width:250px;">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.65rem;">
+          <span class="badge" style="background:rgba(255,255,255,0.16); color:#fff;">{{ stu.student_code }} &bull; {{ stu.class_grade }}</span>
+          <span class="badge" style="background:rgba(16,185,129,0.28); color:#d1fae5;">{{ att.current_stage_label }}</span>
+        </div>
+        <h1 style="color:#fff; margin-bottom:0.4rem;">Hi, {{ stu.full_name }}</h1>
+        <div style="display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;">
+          <div id="studentEtaVal" class="eta-hero-number">{{ snap.eta_prediction.predicted_eta_minutes ~ ' min' if snap and snap.eta_prediction else '--' }}</div>
+          <span style="opacity:0.9;">AI Estimated Arrival at Campus</span>
+          {% if snap and snap.eta_prediction and snap.eta_prediction.delay_probability is not none %}
+          <span class="badge" style="background:rgba(255,255,255,0.18); color:#fff;">Delay Risk: {{ (snap.eta_prediction.delay_probability * 100)|round(0)|int }}%</span>
+          {% endif %}
+        </div>
+        <div style="margin-top:0.75rem; display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <a href="{{ url_for('parent.api_student_qr_png', student_id=stu.id) }}" download="{{ stu.student_code }}_qr.png" class="btn btn-secondary btn-sm">Download QR Pass</a>
+          <button type="button" class="btn btn-danger btn-sm" onclick="triggerStudentSos({{ bus.id if bus else 'null' }})">&#9888; Emergency SOS</button>
+          <a href="{{ url_for('auth.profile') }}" class="btn btn-ghost btn-sm" style="color:#fff; border:1px solid rgba(255,255,255,0.25);">Profile &amp; Security</a>
+        </div>
+      </div>
+
+      <div style="background:#fff; padding:12px; border-radius:16px; text-align:center; box-shadow:0 12px 28px rgba(0,0,0,0.25);">
+        <img src="{{ active_context.qr_image }}" alt="Digital QR Boarding Pass" style="width:132px; height:132px; display:block;" />
+        <div style="color:#0f172a; font-size:0.72rem; font-weight:800; margin-top:5px;">DIGITAL QR PASS</div>
+        <div style="color:#475569; font-size:0.65rem;" class="mono">{{ stu.student_code }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trip Status Timeline -->
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-header" style="margin-bottom:0.75rem;">
+      <div class="card-title">Today's Trip &amp; Boarding Timeline</div>
+      <span class="badge {{ 'badge-info' if snap and snap.is_simulated else 'badge-success' }}">
+        {{ 'DEMO SIMULATION MODE' if snap and snap.is_simulated else (snap.gps_status|upper if snap else 'STANDBY') }}
+      </span>
+    </div>
+    <div class="timeline-row">
+      {% for step in active_context.trip_timeline %}
+      <div class="timeline-step {{ 'done' if step.done else '' }}">
+        <span>{{ '&#10004;' if step.done else '&#9675;' }}</span>
+        <span>{{ step.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- KPI Cards: Bus, Driver, Stops, Attendance -->
+  <div class="kpi-grid stagger-grid">
+    <div class="card card-hover tilt-card">
+      <div class="text-xs text-muted">Assigned Bus &amp; Occupancy</div>
+      <h3 style="margin-top:4px;">{{ bus.bus_number if bus else 'Unassigned' }} <span class="text-xs mono text-muted">{{ bus.registration_number if bus else '' }}</span></h3>
+      <div class="text-xs text-secondary">{{ bus.model if bus else '' }}</div>
+      {% if snap %}
+      <div class="text-xs mono text-muted" style="margin-top:6px;">{{ snap.boarded_count }}/{{ snap.capacity }} onboard ({{ snap.occupancy_pct }}%)</div>
+      <div class="progress-track" style="margin-top:4px;"><div class="progress-fill" style="width:{{ snap.occupancy_pct }}%;"></div></div>
+      {% endif %}
+    </div>
+
+    <div class="card card-hover tilt-card">
+      <div class="text-xs text-muted">Driver Details</div>
+      <h3 style="margin-top:4px;">{{ bus.driver_name if bus and bus.driver_name else 'Unassigned' }}</h3>
+      <div class="text-xs text-muted mono">{{ bus.driver_phone if bus and bus.driver_phone else 'No phone listed' }}</div>
+      {% if bus and bus.driver_phone %}
+      <a href="tel:{{ bus.driver_phone }}" class="btn btn-secondary btn-sm" style="margin-top:8px;">&#128222; Call Driver</a>
+      {% endif %}
+    </div>
+
+    <div class="card card-hover tilt-card">
+      <div class="text-xs text-muted">Pickup &amp; Drop-off</div>
+      <div class="text-sm" style="margin-top:4px;"><strong>{{ stu.pickup_label or 'Assigned Stop' }}</strong></div>
+      <div class="text-xs text-muted">&rarr; {{ stu.dropoff_label or 'Campus Gate' }}</div>
+      {% if active_context.pickup_eta_minutes %}
+      <div class="badge badge-info" style="margin-top:6px;">Pickup ETA ~{{ active_context.pickup_eta_minutes }} min</div>
+      {% endif %}
+    </div>
+
+    <div class="card card-hover tilt-card">
+      <div class="text-xs text-muted">Daily Transit Attendance</div>
+      <div class="stat-value" style="margin-top:4px;">{{ att.attendance_rate_pct }}%</div>
+      <div class="text-xs text-muted">{{ att.total_boarded }} Boardings &bull; {{ att.total_alighted }} Drop-offs</div>
+    </div>
+  </div>
+
+  <!-- Live Map + Route & Upcoming Stops -->
+  <div class="bento-grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="pulse-dot" style="color:var(--success-500);"></span> Live Bus Tracking Map</div>
+        {% if snap and snap.latest_gps %}
+        <span class="text-xs mono text-muted">Speed: {{ snap.latest_gps.speed_kmh }} km/h</span>
+        {% endif %}
+      </div>
+      <div class="map-shell" style="min-height:360px;">
+        <div id="studentLiveMap" class="map-canvas" style="min-height:360px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Route &amp; Upcoming Stops</div>
+        <span class="badge badge-info">{{ active_context.route.route_code if active_context.route else '' }}</span>
+      </div>
+      <div style="display:grid; gap:0.55rem; max-height:360px; overflow-y:auto;">
+        {% if active_context.route and active_context.route.stops %}
+          {% for st in active_context.route.stops %}
+          {% set is_mine = (st.stop_name == stu.pickup_label or st.stop_name == stu.dropoff_label) %}
+          <div style="padding:0.7rem; border-radius:var(--radius-md); border:1px solid {{ 'var(--electric-500)' if is_mine else 'var(--border-subtle)' }}; background:{{ 'var(--info-soft)' if is_mine else 'var(--bg-surface-muted)' }}; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong class="text-sm">{{ st.stop_order }}. {{ st.stop_name }}</strong>
+              <div class="text-xs text-muted">Offset: +{{ st.scheduled_arrival_offset_min }} min &bull; {{ st.stop_type|title }}</div>
+            </div>
+            {% if st.stop_name == stu.pickup_label %}<span class="badge badge-success">My Pickup</span>{% endif %}
+            {% if st.stop_name == stu.dropoff_label %}<span class="badge badge-info">My Drop-off</span>{% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state">No route stops configured.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Centre + Boarding & Attendance History -->
+  <div class="bento-grid-equal">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Notification Centre</div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="markAllNotificationsRead()">Mark all read</button>
+      </div>
+      <div style="display:grid; gap:0.6rem; max-height:310px; overflow-y:auto;">
+        {% for n in notifications %}
+        <div style="padding:0.75rem; border-radius:var(--radius-md); border:1px solid var(--border-subtle); background:{{ 'var(--bg-surface)' if n.is_read else 'var(--info-soft)' }};">
+          <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+            <strong class="text-sm">{{ n.title }}</strong>
+            <span class="badge badge-{{ n.severity }}">{{ n.severity|upper }}</span>
+          </div>
+          <div class="text-xs text-secondary">{{ n.message }}</div>
+        </div>
+        {% else %}
+        <div class="empty-state">No notifications yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Boarding &amp; Drop-off History</div>
+      </div>
+      <div class="table-wrap" style="max-height:310px; overflow-y:auto;">
+        <table class="data-table">
+          <thead><tr><th>Trip Code</th><th>Bus</th><th>Event</th><th>Timestamp</th></tr></thead>
+          <tbody>
+            {% for b in active_context.boarding_history %}
+            <tr>
+              <td class="mono text-xs">{{ b.trip_code }}</td>
+              <td>{{ b.bus_number }}</td>
+              <td><span class="badge {{ 'badge-success' if b.boarding_status == 'boarded' else 'badge-info' }}">{{ b.boarding_status|upper }}</span></td>
+              <td class="mono text-xs">{{ b.boarded_at }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No boarding logs yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <h3>Student Profile Not Assigned</h3>
+    <p class="text-sm text-secondary">Contact your administrator to link your Student ID and bus route.</p>
+  </div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function triggerStudentSos(busId) {
+    const msg = prompt("Describe the emergency for campus fleet security:", "Student emergency SOS triggered.");
+    if (msg === null) return;
+    try {
+      await window.apiFetch("/api/emergency/sos", {
+        method: "POST",
+        body: JSON.stringify({ bus_id: busId, alert_type: "sos", message: msg }),
+      });
+      window.showToast("Emergency Sent", "Campus transit administrators have been alerted.", "danger");
+    } catch (err) {
+      window.showToast("Error", err.message, "danger");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const snap = {{ active_context.snapshot|tojson if active_context and active_context.snapshot else 'null' }};
+    if (snap) {
+      const map = new window.SmartBusMap("studentLiveMap", { selectedBusId: snap.bus_id });
+      map.updateBuses([snap]);
+      if (window.io) {
+        const socket = window.smartBusSocket || window.io();
+        window.smartBusSocket = socket;
+        socket.on("bus:location_update", (updated) => {
+          if (updated.bus_id === snap.bus_id) {
+            map.updateBuses([updated]);
+            const el = document.getElementById("studentEtaVal");
+            if (el && updated.eta_prediction) el.textContent = updated.eta_prediction.predicted_eta_minutes + " min";
+          }
+        });
+      }
+    }
+  });
+</script>
+{% endblock %}

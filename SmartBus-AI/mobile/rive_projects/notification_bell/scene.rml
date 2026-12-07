@@ -1,0 +1,49 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="120" height="120" name="NotificationBell" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Bg"><SolidColor colorValue="00080D19" name="Transparent"/></Fill>
+
+        <Shape x="60" y="62" rotation="0" name="BellDome" id="0:20">
+            <Rectangle width="52" height="54" cornerRadiusTL="26" cornerRadiusTR="26" cornerRadiusBL="10" cornerRadiusBR="10" linkCornerRadius="false" name="Dome"/>
+            <Fill name="DomeF"><SolidColor colorValue="FF3B82F6" name="DC"/></Fill>
+        </Shape>
+        <Shape x="82" y="36" scaleX="1" scaleY="1" name="UnreadDot" id="0:21">
+            <Ellipse width="16" height="16" name="Dot"/>
+            <Fill name="DotF"><SolidColor colorValue="FFEF4444" name="DotC"/></Fill>
+        </Shape>
+
+        <StateMachine name="BellSM" id="0:7">
+            <StateMachineBool name="hasUnread" value="true" id="0:30"/>
+            <StateMachineLayer name="Layer1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <LinearAnimation loopValue="loop" duration="90" name="BellRing" id="0:6">
+            <KeyedObject objectId="0:20">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble value="-0.15" frame="0"/>
+                    <KeyFrameDouble value="0.15" frame="20"/>
+                    <KeyFrameDouble value="-0.1" frame="40"/>
+                    <KeyFrameDouble value="0" frame="60"/>
+                    <KeyFrameDouble value="-0.15" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble value="0.9" frame="0"/>
+                    <KeyFrameDouble value="1.25" frame="45"/>
+                    <KeyFrameDouble value="0.9" frame="90"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.9" frame="0"/>
+                    <KeyFrameDouble value="1.25" frame="45"/>
+                    <KeyFrameDouble value="0.9" frame="90"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

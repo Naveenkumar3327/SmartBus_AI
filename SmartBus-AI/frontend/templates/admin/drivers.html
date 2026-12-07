@@ -1,0 +1,171 @@
+{% set page_title = 'Driver Management' %}
+{% extends "base.html" %}
+{% block title %}Driver Management{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Fleet Drivers</div>
+    <button type="button" class="btn btn-primary btn-sm" onclick="openDriverModal()">+ Add Driver</button>
+  </div>
+
+  <div style="margin-bottom:1rem; max-width:340px;">
+    <input id="driverSearch" type="search" class="form-control" placeholder="Search driver name, license, phone..." />
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Driver</th><th>License</th><th>Contact</th><th>Assigned Bus &amp; Route</th><th>Availability</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="driversTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="driverModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="driverModalTitle">Add Driver</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('driverModal')">&times;</button>
+    </div>
+    <form id="driverForm">
+      <input type="hidden" id="driverId" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input id="drvName" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input id="drvEmail" type="email" class="form-control" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input id="drvPhone" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">License Number *</label>
+          <input id="drvLicense" class="form-control" required />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Assigned Bus</label>
+          <select id="drvBus" class="form-select">
+            <option value="">Unassigned</option>
+            {% for b in buses %}
+            <option value="{{ b.id }}">{{ b.bus_number }} ({{ b.registration_number }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Availability</label>
+          <select id="drvAvail" class="form-select">
+            <option value="available">Available</option>
+            <option value="on_trip">On Trip</option>
+            <option value="off_duty">Off Duty</option>
+            <option value="on_leave">On Leave</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Experience (Years)</label>
+          <input id="drvExp" type="number" min="0" class="form-control" value="4" />
+        </div>
+        <div class="form-group" id="drvPwWrap">
+          <label class="form-label">Initial Password</label>
+          <input id="drvPw" type="password" class="form-control" value="Driver@123" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('driverModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Driver</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  async function loadDrivers() {
+    const q = document.getElementById("driverSearch").value.trim();
+    const res = await window.apiFetch(`/admin/api/drivers?search=${encodeURIComponent(q)}`);
+    const tbody = document.getElementById("driversTbody");
+    tbody.innerHTML = res.items.length
+      ? res.items.map(d => `
+        <tr>
+          <td><strong>${window.escapeHtml(d.full_name)}</strong><div class="text-xs text-muted">${window.escapeHtml(d.email)}</div></td>
+          <td class="mono text-xs">${window.escapeHtml(d.license_number)}</td>
+          <td class="text-xs">${window.escapeHtml(d.phone || "-")}</td>
+          <td><strong>${window.escapeHtml(d.assigned_bus_number || "Unassigned")}</strong><div class="text-xs text-muted">${window.escapeHtml(d.assigned_route_name || "")}</div></td>
+          <td><span class="badge ${d.availability_status === "available" ? "badge-success" : "badge-info"}">${window.escapeHtml(d.availability_status.toUpperCase())}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-secondary btn-sm" onclick='openDriverModal(${JSON.stringify(d)})'>Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteDriver(${d.id})">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="6" class="text-center text-muted">No drivers found.</td></tr>`;
+  }
+
+  window.openDriverModal = function (d = null) {
+    document.getElementById("driverModalTitle").textContent = d ? `Edit ${d.full_name}` : "Add Driver";
+    document.getElementById("driverId").value = d ? d.id : "";
+    document.getElementById("drvName").value = d ? d.full_name : "";
+    document.getElementById("drvEmail").value = d ? d.email : "";
+    document.getElementById("drvEmail").disabled = Boolean(d);
+    document.getElementById("drvPwWrap").style.display = d ? "none" : "flex";
+    document.getElementById("drvPhone").value = d ? (d.phone || "") : "";
+    document.getElementById("drvLicense").value = d ? d.license_number : "";
+    document.getElementById("drvBus").value = d && d.assigned_bus_id ? d.assigned_bus_id : "";
+    document.getElementById("drvAvail").value = d ? d.availability_status : "available";
+    document.getElementById("drvExp").value = d ? d.experience_years : 4;
+    window.openModal("driverModal");
+  };
+
+  window.deleteDriver = async function (id) {
+    if (!confirm("Delete this driver account?")) return;
+    await window.apiFetch(`/admin/api/drivers/${id}`, { method: "DELETE" });
+    window.showToast("Driver Removed", "Driver deleted.", "info");
+    loadDrivers();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadDrivers();
+    document.getElementById("driverSearch").addEventListener("input", loadDrivers);
+    document.getElementById("driverForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("driverId").value;
+      const payload = {
+        full_name: document.getElementById("drvName").value.trim(),
+        email: document.getElementById("drvEmail").value.trim(),
+        phone: document.getElementById("drvPhone").value.trim(),
+        license_number: document.getElementById("drvLicense").value.trim(),
+        bus_id: document.getElementById("drvBus").value || null,
+        availability_status: document.getElementById("drvAvail").value,
+        experience_years: parseInt(document.getElementById("drvExp").value || "1", 10),
+        password: document.getElementById("drvPw").value,
+      };
+      try {
+        await window.apiFetch(id ? `/admin/api/drivers/${id}` : "/admin/api/drivers", {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(payload),
+        });
+        window.closeModal("driverModal");
+        window.showToast("Saved", "Driver record updated.", "success");
+        loadDrivers();
+      } catch (err) {
+        window.showToast("Error", err.message, "danger");
+      }
+    });
+  });
+</script>
+{% endblock %}
